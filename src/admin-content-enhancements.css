@@ -1,0 +1,56 @@
+/* Add-on styles for the structured project and certificate editor. */
+.portfolio-item-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  margin: 18px 0 24px;
+}
+.portfolio-item-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.portfolio-item-form input,
+.portfolio-item-form textarea,
+.portfolio-item-form select {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+.portfolio-item-form .portfolio-form-wide { grid-column: 1 / -1; }
+.portfolio-item-form .portfolio-multi-select { min-height: 150px; }
+.portfolio-item-form small,
+.portfolio-optional { color: #aaa0a6; font-size: 12px; }
+.portfolio-upload-preview {
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-top: 12px;
+}
+.portfolio-upload-preview img {
+  display: block;
+  width: min(100%, 420px);
+  max-height: 260px;
+  object-fit: contain;
+  border-radius: 12px;
+  background: #171517;
+  border: 1px solid #393438;
+}
+.certificate-upload-preview img { max-height: 320px; }
+.project-cover-image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: inherit;
+}
+.project-meta-line { opacity: .75; font-size: .88rem; margin-top: 8px; }
+.certificate-date { display: block; margin-top: 8px; font-size: .82rem; opacity: .7; }
+.certificate-credential-link { display: inline-block; margin-top: 10px; color: inherit; text-decoration: none; font-size: .88rem; }
+@media (max-width: 700px) {
+  .portfolio-item-form { grid-template-columns: 1fr; }
+  .portfolio-item-form .portfolio-form-wide { grid-column: auto; }
+}

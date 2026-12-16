@@ -1,12 +1,14 @@
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { onValue, ref } from "firebase/database";
+import { database, isFirebaseConfigured } from "./firebase";
 import { motion, AnimatePresence } from "framer-motion";
 import "./App.css";
 
 const projects = [
   {
     number: "01",
-    title: "SmartSkillPath",
+    title: "SmartSkillPath 1.2",
     category: "CAREER RECOMMENDATION PLATFORM",
     description:
       "A career guidance platform that helps users explore career paths and discover the skills they need to develop.",
@@ -155,7 +157,7 @@ const experiences = [
     number: "01",
     organization: "Grandnetx",
     role: "Business Developer",
-    duration: "October 2026 – Present",
+    duration: "Dates not specified",
     status: "Currently working",
     description: "Professional experience in business development.",
     style: "experience-purple",
@@ -223,6 +225,40 @@ const leadership = [
   },
 ];
 
+const defaultSiteContent = {
+  availability: "SOFTWARE ENGINEERING STUDENT",
+  heroIntro: "Hello, I'm Hiba Shakeel",
+  heroTitle: "Building digital experiences with purpose & creativity.",
+  heroDescription:
+    "Software Engineer and UI/UX Designer passionate about creating meaningful digital products through thoughtful design and technology.",
+  heroCardTitle: "Design. Develop. Create.",
+  heroCardDescription: "Turning ideas into digital experiences.",
+  aboutTitle: "A little about my journey.",
+  aboutLead:
+    "I enjoy bringing ideas to life through a combination of technology, creativity, and user-focused thinking.",
+  aboutDescription:
+    "I'm currently pursuing a Bachelor's degree in Software Engineering at Jinnah University for Women. My interests include frontend development, UI/UX design, and building practical digital solutions.",
+  educationDegree: "BS Software Engineering",
+  educationInstitute: "Jinnah University for Women",
+  educationDuration: "2024 — 2027",
+  educationCGPA: "CGPA 3.51",
+  intermediateTitle: "Intermediate — Computer Science",
+  intermediateDetails: "2021 — 2023 · Grade A",
+  matricTitle: "Matriculation — Computer Science",
+  matricDetails: "2021 · Grade A1",
+  contactTitle: "Have an idea? Let's make it happen.",
+  contactDescription:
+    "I'm always interested in learning, collaborating, and exploring creative opportunities.",
+  contactEmail: "your-email@example.com",
+  github: "https://github.com/Hibashakeel",
+  linkedin: "https://linkedin.com/",
+  email: "your-email@example.com",
+  heroImage: "",
+  heroImageX: 50,
+  heroImageY: 50,
+  heroImageZoom: 100,
+};
+
 function CertificateCard({ certificate, index, onPreview }) {
   const [imageError, setImageError] = useState(false);
 
@@ -240,7 +276,7 @@ function CertificateCard({ certificate, index, onPreview }) {
         onClick={() => onPreview(certificate)}
         aria-label={`Preview ${certificate.title}`}
       >
-        {!imageError ? (
+        {certificate.image && !imageError ? (
           <img
             src={certificate.image}
             alt={`${certificate.title} certificate`}
@@ -266,11 +302,17 @@ function CertificateCard({ certificate, index, onPreview }) {
 
       <div className="certificate-info">
         <span className="certificate-number">
-          CERTIFICATE {certificate.number}
+          CERTIFICATE {certificate.number || String(index + 1).padStart(2, "0")}
         </span>
         <h3>{certificate.title}</h3>
         <p>{certificate.organization}</p>
         <span className="certificate-skill">{certificate.skill}</span>
+        {certificate.issueDate && <span className="certificate-date">{certificate.issueDate}</span>}
+        {certificate.credentialUrl && (
+          <a className="certificate-credential-link" href={certificate.credentialUrl} target="_blank" rel="noreferrer" onClick={(event) => event.stopPropagation()}>
+            Verify credential ↗
+          </a>
+        )}
       </div>
     </motion.article>
   );
@@ -279,6 +321,43 @@ function CertificateCard({ certificate, index, onPreview }) {
 function App() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [selectedCertificate, setSelectedCertificate] = useState(null);
+  const [liveData, setLiveData] = useState({});
+  const [siteContent, setSiteContent] = useState(defaultSiteContent);
+
+  useEffect(() => {
+    if (!isFirebaseConfigured || !database) return undefined;
+
+    const sections = ["projects", "certificates", "skills", "experiences", "leadership"];
+    const unsubscribers = sections.map((section) =>
+      onValue(ref(database, `portfolio/${section}`), (snapshot) => {
+        const value = snapshot.val();
+        const normalized = value === null
+          ? []
+          : Array.isArray(value)
+            ? value
+            : Object.entries(value).map(([id, item]) => ({ id, ...item }));
+        setLiveData((current) => ({ ...current, [section]: normalized }));
+      })
+    );
+
+    const siteContentUnsubscribe = onValue(
+      ref(database, "portfolio/siteContent"),
+      (snapshot) => {
+        setSiteContent({ ...defaultSiteContent, ...(snapshot.val() || {}) });
+      }
+    );
+
+    return () => {
+      unsubscribers.forEach((unsubscribe) => unsubscribe());
+      siteContentUnsubscribe();
+    };
+  }, []);
+
+  const displayProjects = liveData.projects || projects;
+  const displayCertificates = liveData.certificates || certificates;
+  const displaySkills = liveData.skills || skills;
+  const displayExperiences = liveData.experiences || experiences;
+  const displayLeadership = liveData.leadership || leadership;
 
   const navigation = [
     "Home",
@@ -337,24 +416,26 @@ function App() {
           >
             <div className="availability">
               <span className="availability-dot"></span>
-              SOFTWARE ENGINEERING STUDENT
+              {siteContent.availability}
             </div>
 
-            <p className="hero-intro">Hello, I'm Hiba Shakeel</p>
+            <p className="hero-intro">{siteContent.heroIntro}</p>
 
-            <h1>
-              Building digital
-              <br />
-              experiences with
-              <br />
-              <span className="gradient-text">purpose & creativity.</span>
+            <h1 style={{ whiteSpace: "pre-line" }}>
+              {siteContent.heroTitle === defaultSiteContent.heroTitle ? (
+                <>
+                  Building digital
+                  <br />
+                  experiences with
+                  <br />
+                  <span className="gradient-text">purpose & creativity.</span>
+                </>
+              ) : (
+                <span className="gradient-text">{siteContent.heroTitle}</span>
+              )}
             </h1>
 
-            <p className="hero-description">
-              Software Engineer and UI/UX Designer passionate about
-              creating meaningful digital products through thoughtful
-              design and technology.
-            </p>
+            <p className="hero-description">{siteContent.heroDescription}</p>
 
             <div className="hero-buttons">
               <a href="#projects" className="primary-button">
@@ -363,12 +444,19 @@ function App() {
               <a href="#contact" className="secondary-button">
                 Contact Me ✉
               </a>
+              <a
+                href="/Hiba_Shakeel_CV.pdf"
+                download="Hiba_Shakeel_CV.pdf"
+                className="secondary-button"
+              >
+                Download Resume ↓
+              </a>
             </div>
 
             <div className="hero-socials">
               <span>LET'S CONNECT</span>
               <a
-                href="https://github.com/Hibashakeel"
+                href={siteContent.github}
                 target="_blank"
                 rel="noreferrer"
                 aria-label="GitHub"
@@ -376,14 +464,14 @@ function App() {
                 GH
               </a>
               <a
-                href="https://linkedin.com/"
+                href={siteContent.linkedin}
                 target="_blank"
                 rel="noreferrer"
                 aria-label="LinkedIn"
               >
                 in
               </a>
-              <a href="mailto:your-email@example.com">✉</a>
+              <a href={`mailto:${siteContent.email}`}>✉</a>
             </div>
           </motion.div>
 
@@ -402,12 +490,42 @@ function App() {
                 <span>✦</span>
               </div>
 
-              <div className="profile-art">
-                <div className="profile-initial">H</div>
+              <div
+                className="profile-art"
+                style={{
+                  position: "relative",
+                  width: "100%",
+                  height: "clamp(300px, 34vw, 390px)",
+                  overflow: "hidden",
+                  borderRadius: "18px",
+                }}
+              >
+                {siteContent.heroImage ? (
+                  <img
+                    className="profile-photo"
+                    src={siteContent.heroImage}
+                    alt="Hiba Shakeel"
+                    style={{
+                      position: "absolute",
+                      inset: 0,
+                      display: "block",
+                      width: "100%",
+                      height: "100%",
+                      maxWidth: "none",
+                      objectFit: "contain",
+                      objectPosition: `${siteContent.heroImageX ?? 50}% ${siteContent.heroImageY ?? 50}%`,
+                      transform: `scale(${(siteContent.heroImageZoom ?? 100) / 100})`,
+                      transformOrigin: "center center",
+                      borderRadius: "18px",
+                    }}
+                  />
+                ) : (
+                  <div className="profile-initial">H</div>
+                )}
               </div>
 
-              <h2>Design. Develop. Create.</h2>
-              <p>Turning ideas into digital experiences.</p>
+              <h2>{siteContent.heroCardTitle}</h2>
+              <p>{siteContent.heroCardDescription}</p>
 
               <div className="visual-bottom">
                 <span>⌘ Development</span>
@@ -430,45 +548,49 @@ function App() {
           <div className="section-heading">
             <span className="eyebrow">01 — ABOUT ME</span>
             <h2>
-              A little about <span className="gradient-text">my journey.</span>
+              {siteContent.aboutTitle === defaultSiteContent.aboutTitle ? (
+                <>A little about <span className="gradient-text">my journey.</span></>
+              ) : (
+                <span className="gradient-text">{siteContent.aboutTitle}</span>
+              )}
             </h2>
           </div>
 
           <div className="about-grid">
             <div className="about-main">
-              <p className="about-lead">
-                I enjoy bringing ideas to life through a combination
-                of technology, creativity, and user-focused thinking.
-              </p>
+              <p className="about-lead">{siteContent.aboutLead}</p>
 
-              <p>
-                I'm currently pursuing a Bachelor's degree in Software
-                Engineering at Jinnah University for Women. My interests
-                include frontend development, UI/UX design, and building
-                practical digital solutions.
-              </p>
+              <p>{siteContent.aboutDescription}</p>
 
               <a href="#contact" className="text-link">
                 Let's work together ↗
+              </a>
+              <a
+                href="/Hiba_Shakeel_CV.pdf"
+                download="Hiba_Shakeel_CV.pdf"
+                className="text-link"
+                style={{ display: "inline-block", marginTop: "14px" }}
+              >
+                Download my resume ↓
               </a>
             </div>
 
             <div className="education-card">
               <span className="card-icon">✦</span>
               <span className="eyebrow">MY EDUCATION</span>
-              <h3>BS Software Engineering</h3>
-              <p>Jinnah University for Women</p>
+              <h3>{siteContent.educationDegree}</h3>
+              <p>{siteContent.educationInstitute}</p>
 
               <div className="education-meta">
-                <span>2024 — 2027</span>
-                <strong>CGPA 3.51</strong>
+                <span>{siteContent.educationDuration}</span>
+                <strong>{siteContent.educationCGPA}</strong>
               </div>
 
               <div className="education-divider"></div>
-              <h4>Intermediate — Computer Science</h4>
-              <p>2021 — 2023 · Grade A</p>
-              <h4>Matriculation — Computer Science</h4>
-              <p>2021 · Grade A1</p>
+              <h4>{siteContent.intermediateTitle}</h4>
+              <p>{siteContent.intermediateDetails}</p>
+              <h4>{siteContent.matricTitle}</h4>
+              <p>{siteContent.matricDetails}</p>
             </div>
           </div>
         </section>
@@ -483,34 +605,43 @@ function App() {
               </h2>
             </div>
             <span className="project-count">
-              {String(projects.length).padStart(2, "0")} PROJECTS
+              {String(displayProjects.length).padStart(2, "0")} PROJECTS
             </span>
           </div>
 
           <div className="project-grid">
-            {projects.map((project, index) => (
+            {displayProjects.map((project, index) => (
               <motion.article
                 className="project-card"
-                key={project.number}
+                key={project.id || project.number || index}
                 initial={{ opacity: 0, y: 35 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
                 transition={{ duration: 0.5, delay: index * 0.12 }}
               >
-                <div className={`project-art ${project.style}`}>
-                  <span className="project-art-symbol">{project.symbol}</span>
-                  <span className="project-number">{project.number}</span>
+                <div className={`project-art ${project.style || "purple"}`}>
+                  {project.image ? (
+                    <img className="project-cover-image" src={project.image} alt={`${project.title} project preview`} loading="lazy" />
+                  ) : (
+                    <span className="project-art-symbol">{project.symbol || "✦"}</span>
+                  )}
+                  <span className="project-number">{project.number || String(index + 1).padStart(2, "0")}</span>
                   <span className="project-art-caption">SELECTED PROJECT</span>
                 </div>
 
                 <div className="project-info">
-                  <span className="eyebrow">{project.category}</span>
+                  <span className="eyebrow">{project.category || "SELECTED PROJECT"}</span>
                   <h3>{project.title}</h3>
                   <p>{project.description}</p>
+                  {(project.role || project.projectType) && (
+                    <p className="project-meta-line">
+                      {project.role}{project.role && project.projectType ? " · " : ""}{project.projectType}
+                    </p>
+                  )}
 
                   <div className="project-tags">
-                    {project.tags.map((tag) => (
-                      <span key={tag}>{tag}</span>
+                    {(Array.isArray(project.tags) ? project.tags : []).map((tag, tagIndex) => (
+                      <span key={`${tag}-${tagIndex}`}>{tag}</span>
                     ))}
                   </div>
 
@@ -522,7 +653,7 @@ function App() {
                       marginTop: "18px",
                     }}
                   >
-                    {project.links.map((link) => (
+                    {(Array.isArray(project.links) ? project.links : []).map((link) => (
                       <a
                         key={link.url}
                         href={link.url}
@@ -566,13 +697,13 @@ function App() {
                 my interest in technology, design, and continuous learning.
               </p>
             </div>
-            <span className="project-count">06 CERTIFICATES</span>
+            <span className="project-count">{String(displayCertificates.length).padStart(2, "0")} CERTIFICATES</span>
           </div>
 
           <div className="certificate-grid">
-            {certificates.map((certificate, index) => (
+            {displayCertificates.map((certificate, index) => (
               <CertificateCard
-                key={certificate.number}
+                key={certificate.id || certificate.number || index}
                 certificate={certificate}
                 index={index}
                 onPreview={setSelectedCertificate}
@@ -593,14 +724,14 @@ function App() {
                 to my growth.
               </p>
             </div>
-            <span className="project-count">04 EXPERIENCES</span>
+            <span className="project-count">{String(displayExperiences.length).padStart(2, "0")} EXPERIENCES</span>
           </div>
 
           <div className="experience-grid">
-            {experiences.map((item, index) => (
+            {displayExperiences.map((item, index) => (
               <motion.article
                 className="experience-card"
-                key={item.number}
+                key={item.id || item.number || index}
                 initial={{ opacity: 0, y: 30 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, amount: 0.15 }}
@@ -638,14 +769,14 @@ function App() {
                 across different communities and activities.
               </p>
             </div>
-            <span className="project-count">03 ROLES</span>
+            <span className="project-count">{String(displayLeadership.length).padStart(2, "0")} ROLES</span>
           </div>
 
           <div className="leadership-grid">
-            {leadership.map((item, index) => (
+            {displayLeadership.map((item, index) => (
               <motion.article
                 className="leadership-card"
-                key={item.number}
+                key={item.id || item.number || index}
                 initial={{ opacity: 0, y: 30 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, amount: 0.15 }}
@@ -678,17 +809,17 @@ function App() {
           </div>
 
           <div className="skills-grid">
-            {skills.map((skill, index) => (
+            {displaySkills.map((skill, index) => (
               <motion.div
                 className="skill-item"
-                key={skill}
+                key={typeof skill === "string" ? skill : skill.id || skill.name}
                 initial={{ opacity: 0, y: 15 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
                 transition={{ delay: index * 0.04 }}
               >
                 <span className="skill-star">✳</span>
-                {skill}
+                {typeof skill === "string" ? skill : skill.name}
               </motion.div>
             ))}
           </div>
@@ -698,14 +829,14 @@ function App() {
           <div className="contact-card">
             <span className="eyebrow">07 — GET IN TOUCH</span>
             <h2>
-              Have an idea? Let's make it{" "}
-              <span className="gradient-text">happen.</span>
+              {siteContent.contactTitle === defaultSiteContent.contactTitle ? (
+                <>Have an idea? Let's make it <span className="gradient-text">happen.</span></>
+              ) : (
+                <span className="gradient-text">{siteContent.contactTitle}</span>
+              )}
             </h2>
-            <p>
-              I'm always interested in learning, collaborating,
-              and exploring creative opportunities.
-            </p>
-            <a href="mailto:your-email@example.com" className="primary-button">
+            <p>{siteContent.contactDescription}</p>
+            <a href={`mailto:${siteContent.contactEmail || siteContent.email}`} className="primary-button">
               Say Hello ✉
             </a>
           </div>
@@ -736,19 +867,28 @@ function App() {
                 ×
               </button>
 
-              <img
-                src={selectedCertificate.image}
-                alt={selectedCertificate.title}
-                onError={(event) => {
-                  event.currentTarget.style.display = "none";
-                }}
-              />
+              {selectedCertificate.image ? (
+                <img
+                  src={selectedCertificate.image}
+                  alt={selectedCertificate.title}
+                  onError={(event) => { event.currentTarget.style.display = "none"; }}
+                />
+              ) : (
+                <div className={`certificate-placeholder ${selectedCertificate.color || "certificate-purple"}`}>
+                  <span className="placeholder-icon">✦</span>
+                  <span className="placeholder-label">CERTIFICATE</span>
+                  <strong>{selectedCertificate.title}</strong>
+                  <span className="placeholder-organization">{selectedCertificate.organization}</span>
+                </div>
+              )}
 
               <div className="certificate-modal-details">
                 <span className="eyebrow">CERTIFICATE PREVIEW</span>
                 <h3>{selectedCertificate.title}</h3>
                 <p>{selectedCertificate.organization}</p>
                 <span>{selectedCertificate.skill}</span>
+                {selectedCertificate.issueDate && <p>{selectedCertificate.issueDate}</p>}
+                {selectedCertificate.credentialUrl && <a href={selectedCertificate.credentialUrl} target="_blank" rel="noreferrer">Verify credential ↗</a>}
               </div>
             </motion.div>
           </motion.div>
