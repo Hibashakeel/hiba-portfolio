@@ -284,34 +284,33 @@ function CertificateCard({ certificate, index, onPreview }) {
       transition={{ duration: 0.5, delay: index * 0.08 }}
       whileHover={{ y: -8 }}
     >
-      <button
-        className="certificate-image-button"
-        onClick={() => onPreview(certificate)}
-        aria-label={`Preview ${certificate.title}`}
-      >
-        {certificate.image && !imageError ? (
-          <img
-            src={certificate.image}
-            alt={`${certificate.title} certificate`}
-            className="certificate-image"
-            onError={() => setImageError(true)}
-          />
-        ) : (
-          <div className={`certificate-placeholder ${certificate.color || "certificate-purple"}`}>
-            <span className="placeholder-icon">✦</span>
-            <span className="placeholder-label">CERTIFICATE</span>
-            <strong>{certificate.title}</strong>
-            <span className="placeholder-organization">
-              {certificate.organization}
-            </span>
-            <span className="placeholder-upload">
-              Add your certificate image
-            </span>
-          </div>
-        )}
+      <div className={`certificate-artwork ${certificate.color || "certificate-purple"}`}>
+        <div className="certificate-artwork-copy">
+          <span className="placeholder-icon">✦</span>
+          <span className="placeholder-label">CERTIFICATE</span>
+          <strong>{certificate.title}</strong>
+          <span className="placeholder-organization">
+            {certificate.organization}
+          </span>
+        </div>
 
-        <span className="certificate-view">View certificate ↗</span>
-      </button>
+        {certificate.image && !imageError && (
+          <button
+            type="button"
+            className="certificate-thumbnail-button"
+            onClick={() => onPreview(certificate)}
+            aria-label={`View ${certificate.title} certificate image`}
+          >
+            <img
+              src={certificate.image}
+              alt={`${certificate.title} certificate thumbnail`}
+              className="certificate-thumbnail"
+              onError={() => setImageError(true)}
+            />
+            <span>Preview</span>
+          </button>
+        )}
+      </div>
 
       <div className="certificate-info">
         <span className="certificate-number">
@@ -320,6 +319,14 @@ function CertificateCard({ certificate, index, onPreview }) {
         <h3>{certificate.title}</h3>
         <p>{certificate.organization}</p>
         <span className="certificate-skill">{certificate.skill}</span>
+
+        <button
+          type="button"
+          className="certificate-open-button"
+          onClick={() => onPreview(certificate)}
+        >
+          View Certificate <span aria-hidden="true">↗</span>
+        </button>
 
         {certificate.issueDate && (
           <span className="certificate-date">{certificate.issueDate}</span>
@@ -344,6 +351,7 @@ function CertificateCard({ certificate, index, onPreview }) {
 function App() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [selectedCertificate, setSelectedCertificate] = useState(null);
+  const [certificateZoom, setCertificateZoom] = useState(1);
   const [liveData, setLiveData] = useState({});
   const [siteContent, setSiteContent] = useState(defaultSiteContent);
 
@@ -387,6 +395,27 @@ function App() {
       siteContentUnsubscribe();
     };
   }, []);
+
+  useEffect(() => {
+    if (!selectedCertificate) return undefined;
+
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape") setSelectedCertificate(null);
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [selectedCertificate]);
+
+  const openCertificate = (certificate) => {
+    setCertificateZoom(1);
+    setSelectedCertificate(certificate);
+  };
+
+  const closeCertificate = () => {
+    setSelectedCertificate(null);
+    setCertificateZoom(1);
+  };
 
   const displayProjects = liveData.projects ?? projects;
   const displayCertificates = liveData.certificates ?? certificates;
@@ -800,7 +829,7 @@ function App() {
                 key={certificate.id || certificate.number || index}
                 certificate={certificate}
                 index={index}
-                onPreview={setSelectedCertificate}
+                onPreview={openCertificate}
               />
             ))}
           </div>
@@ -935,10 +964,19 @@ function App() {
               const skillName =
                 typeof skill === "string" ? skill : skill.name;
 
-              const skillStyle =
-                typeof skill === "string"
-                  ? "skill-purple"
-                  : skill.style || "skill-purple";
+              const allowedSkillStyles = [
+                "skill-purple",
+                "skill-blue",
+                "skill-orange",
+                "skill-pink",
+                "skill-green",
+                "skill-yellow",
+              ];
+              const savedSkillStyle =
+                typeof skill === "string" ? "" : skill.style;
+              const skillStyle = allowedSkillStyles.includes(savedSkillStyle)
+                ? savedSkillStyle
+                : "skill-purple";
 
               return (
                 <motion.div
@@ -997,34 +1035,40 @@ function App() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            onClick={() => setSelectedCertificate(null)}
+            onClick={closeCertificate}
           >
             <motion.div
               className="certificate-modal-content"
               initial={{ scale: 0.9, y: 20 }}
               animate={{ scale: 1, y: 0 }}
               exit={{ scale: 0.9, y: 20 }}
+              role="dialog"
+              aria-modal="true"
+              aria-label={`${selectedCertificate.title} certificate preview`}
               onClick={(event) => event.stopPropagation()}
             >
               <button
                 className="certificate-modal-close"
-                onClick={() => setSelectedCertificate(null)}
+                onClick={closeCertificate}
                 aria-label="Close preview"
               >
                 ×
               </button>
 
               {selectedCertificate.image ? (
-                <img
-                  src={selectedCertificate.image}
-                  alt={selectedCertificate.title}
-                  onError={(event) => {
-                    event.currentTarget.style.display = "none";
-                  }}
-                />
+                <div className="certificate-modal-image-wrap">
+                  <img
+                    src={selectedCertificate.image}
+                    alt={`${selectedCertificate.title} certificate`}
+                    style={{ transform: `scale(${certificateZoom})` }}
+                    onError={(event) => {
+                      event.currentTarget.style.display = "none";
+                    }}
+                  />
+                </div>
               ) : (
                 <div
-                  className={`certificate-placeholder ${selectedCertificate.color || "certificate-purple"}`}
+                  className={`certificate-modal-placeholder ${selectedCertificate.color || "certificate-purple"}`}
                 >
                   <span className="placeholder-icon">✦</span>
                   <span className="placeholder-label">CERTIFICATE</span>
@@ -1032,6 +1076,26 @@ function App() {
                   <span className="placeholder-organization">
                     {selectedCertificate.organization}
                   </span>
+                </div>
+              )}
+
+              {selectedCertificate.image && (
+                <div className="certificate-zoom-controls" aria-label="Image zoom controls">
+                  <button
+                    type="button"
+                    onClick={() => setCertificateZoom((zoom) => Math.max(0.6, +(zoom - 0.2).toFixed(2)))}
+                    disabled={certificateZoom <= 0.6}
+                  >
+                    − Zoom Out
+                  </button>
+                  <span>{Math.round(certificateZoom * 100)}%</span>
+                  <button
+                    type="button"
+                    onClick={() => setCertificateZoom((zoom) => Math.min(2, +(zoom + 0.2).toFixed(2)))}
+                    disabled={certificateZoom >= 2}
+                  >
+                    + Zoom In
+                  </button>
                 </div>
               )}
 

@@ -1684,3 +1684,227 @@ body { min-width: 320px; background: var(--bg) !important; color: var(--ink) !im
   z-index: 1;
 }
 .project-meta-line { font-size: .88rem; opacity: .78; }
+
+
+/* ===== CERTIFICATE CARDS: KEEP THE ORIGINAL COLOURFUL DESIGN ===== */
+.certificate-artwork {
+  position: relative;
+  min-height: 220px;
+  padding: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  isolation: isolate;
+  border-bottom: 1px solid #ffffff12;
+}
+.certificate-artwork::before,
+.certificate-artwork::after {
+  content: "";
+  position: absolute;
+  width: 190px;
+  height: 190px;
+  border: 1px solid #ffffff25;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: -1;
+}
+.certificate-artwork::after {
+  width: 250px;
+  height: 250px;
+}
+.certificate-artwork-copy {
+  width: 100%;
+  max-width: 78%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 9px;
+  text-align: center;
+  color: #f7f3f1;
+}
+.certificate-artwork .placeholder-icon { font-size: 28px; }
+.certificate-artwork .placeholder-label {
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 2.5px;
+  color: #ffffffc9;
+}
+.certificate-artwork-copy strong {
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: clamp(15px, 1.5vw, 19px);
+  line-height: 1.35;
+  color: #fff;
+}
+.certificate-artwork .placeholder-organization {
+  color: #ffffffc9;
+  font-size: 11px;
+}
+.certificate-artwork.certificate-purple { background: linear-gradient(135deg,#713e4b,#bd666f) !important; }
+.certificate-artwork.certificate-blue { background: linear-gradient(135deg,#294b70,#6f9bd0) !important; }
+.certificate-artwork.certificate-orange { background: linear-gradient(135deg,#78602e,#c9a956) !important; }
+.certificate-artwork.certificate-pink { background: linear-gradient(135deg,#754453,#bd748e) !important; }
+.certificate-artwork.certificate-cyan { background: linear-gradient(135deg,#24534f,#6aa9a2) !important; }
+.certificate-artwork.certificate-green { background: linear-gradient(135deg,#24503c,#6cae8d) !important; }
+
+.certificate-thumbnail-button {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: 82px;
+  height: 62px;
+  padding: 4px;
+  border: 1px solid #ffffffb8;
+  border-radius: 7px;
+  background: #ffffffeb;
+  box-shadow: 0 7px 22px #0004;
+  cursor: pointer;
+  transition: transform .2s ease, box-shadow .2s ease;
+}
+.certificate-thumbnail-button:hover {
+  transform: translateY(-3px) scale(1.04);
+  box-shadow: 0 10px 25px #0006;
+}
+.certificate-thumbnail {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 3px;
+}
+.certificate-thumbnail-button > span {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  padding: 3px;
+  color: #fff;
+  background: #171319d9;
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: .04em;
+}
+.certificate-open-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  margin-top: 17px;
+  padding: 9px 13px;
+  border: 1px solid #514044;
+  border-radius: 3px;
+  background: #1b1719;
+  color: #f2e9e7;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: .2s ease;
+}
+.certificate-open-button:hover {
+  border-color: var(--yellow);
+  color: var(--yellow);
+  transform: translateY(-2px);
+}
+.certificate-credential-link {
+  display: inline-flex;
+  margin: 12px 0 0 12px;
+  color: var(--blue);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+/* Certificate preview modal and zoom */
+.certificate-modal-content {
+  width: min(900px, 100%);
+}
+.certificate-modal-image-wrap {
+  width: 100%;
+  max-height: 62vh;
+  overflow: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  background: #0d0d0d;
+}
+.certificate-modal-image-wrap img {
+  flex: 0 0 auto;
+  width: 100%;
+  max-height: none;
+  object-fit: contain;
+  transform-origin: center center;
+  transition: transform .2s ease;
+}
+.certificate-modal-placeholder {
+  min-height: 340px;
+  padding: 35px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  text-align: center;
+  color: #fff;
+  border-radius: 12px;
+}
+.certificate-modal-placeholder strong {
+  max-width: 650px;
+  font: 600 25px/1.4 "Playfair Display", Georgia, serif;
+}
+.certificate-zoom-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 15px 0 2px;
+}
+.certificate-zoom-controls button {
+  padding: 8px 12px;
+  border: 1px solid #454045;
+  border-radius: 3px;
+  background: #201c20;
+  color: #f4eeee;
+  font-size: 11px;
+  cursor: pointer;
+}
+.certificate-zoom-controls button:hover:not(:disabled) {
+  border-color: var(--yellow);
+  color: var(--yellow);
+}
+.certificate-zoom-controls button:disabled {
+  opacity: .35;
+  cursor: not-allowed;
+}
+.certificate-zoom-controls span {
+  min-width: 42px;
+  color: var(--muted);
+  text-align: center;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Admin-selected skill colours on the public portfolio */
+.skill-item.skill-purple { background: linear-gradient(135deg,#30202d,#1b171d) !important; border-color: #79506e !important; }
+.skill-item.skill-blue { background: linear-gradient(135deg,#1c2b3b,#171b22) !important; border-color: #426b91 !important; }
+.skill-item.skill-orange { background: linear-gradient(135deg,#382b1c,#1d1915) !important; border-color: #927044 !important; }
+.skill-item.skill-pink { background: linear-gradient(135deg,#38202b,#1e171c) !important; border-color: #89516b !important; }
+.skill-item.skill-green { background: linear-gradient(135deg,#1d3028,#151d19) !important; border-color: #4d8068 !important; }
+.skill-item.skill-yellow { background: linear-gradient(135deg,#37301c,#1e1b14) !important; border-color: #927d42 !important; }
+.skill-item.skill-purple .skill-star { color: #d79acb !important; }
+.skill-item.skill-blue .skill-star { color: #82aeeb !important; }
+.skill-item.skill-orange .skill-star { color: #e8b477 !important; }
+.skill-item.skill-pink .skill-star { color: #e69bbd !important; }
+.skill-item.skill-green .skill-star { color: #83c5a1 !important; }
+.skill-item.skill-yellow .skill-star { color: #eac66d !important; }
+
+@media (max-width: 700px) {
+  .certificate-grid { grid-template-columns: 1fr; }
+  .certificate-artwork { min-height: 205px; }
+  .certificate-thumbnail-button { width: 72px; height: 55px; top: 11px; right: 11px; }
+  .certificate-modal { padding: 12px; }
+  .certificate-modal-content { max-height: 94vh; padding: 17px; }
+  .certificate-modal-image-wrap { max-height: 55vh; }
+  .certificate-zoom-controls { gap: 8px; flex-wrap: wrap; }
+  .certificate-zoom-controls button { padding: 8px 10px; }
+  .certificate-modal-placeholder { min-height: 240px; padding: 20px; }
+  .certificate-modal-placeholder strong { font-size: 19px; }
+}
