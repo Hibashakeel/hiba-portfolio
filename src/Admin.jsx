@@ -13,7 +13,12 @@ import {
   remove,
   set,
 } from "firebase/database";
-import { auth, database, isFirebaseConfigured } from "./firebase";
+
+import {
+  auth,
+  database,
+  isFirebaseConfigured,
+} from "./firebase";
 
 import "./admin.css";
 import "./admin-content-enhancements.css";
@@ -27,6 +32,28 @@ const collections = [
   { key: "skills", label: "Skills" },
   { key: "experiences", label: "Experience" },
   { key: "leadership", label: "Leadership" },
+];
+
+const skillColors = [
+  { value: "skill-purple", label: "Purple" },
+  { value: "skill-blue", label: "Blue" },
+  { value: "skill-orange", label: "Orange" },
+  { value: "skill-pink", label: "Pink" },
+  { value: "skill-green", label: "Green" },
+  { value: "skill-yellow", label: "Yellow" },
+];
+
+const experienceColors = [
+  { value: "experience-purple", label: "Maroon / Red" },
+  { value: "experience-blue", label: "Blue" },
+  { value: "experience-orange", label: "Gold" },
+  { value: "experience-pink", label: "Green" },
+];
+
+const leadershipColors = [
+  { value: "leadership-purple", label: "Maroon / Red" },
+  { value: "leadership-blue", label: "Blue" },
+  { value: "leadership-orange", label: "Gold" },
 ];
 
 const projectCategories = [
@@ -127,6 +154,7 @@ const emptyItem = {
   },
   skills: {
     name: "",
+    style: "skill-purple",
   },
   experiences: {
     organization: "",
@@ -179,6 +207,9 @@ const defaultSiteContent = {
   heroImageX: 50,
   heroImageY: 50,
   heroImageZoom: 100,
+  resumeUrl: "",
+  resumeFileName: "",
+  resumePublicId: "",
 };
 
 function normalizeRecords(value) {
@@ -227,6 +258,9 @@ function Admin() {
   const [savingProfile, setSavingProfile] = useState(false);
   const [uploadingImage, setUploadingImage] = useState(false);
   const [uploadingRecordImage, setUploadingRecordImage] = useState(false);
+
+  const [uploadingResume, setUploadingResume] = useState(false);
+  const [deletingResume, setDeletingResume] = useState(false);
 
   const [imagePreview, setImagePreview] = useState("");
 
@@ -336,7 +370,12 @@ function Admin() {
     setEditingId(id);
 
     if (active === "skills") {
-      setDraft({ name: data.name || "" });
+      setDraft({
+        ...emptyItem.skills,
+        ...data,
+        name: data.name || "",
+        style: data.style || "skill-purple",
+      });
     } else if (active === "projects") {
       const projectLinks = Array.isArray(data.links) ? data.links : [];
 
@@ -350,7 +389,8 @@ function Admin() {
           "",
         liveDemoUrl:
           data.liveDemoUrl ||
-          projectLinks.find((link) => /live|demo|website/i.test(link.label || ""))?.url ||
+          projectLinks.find((link) => /live|demo|website/i.test(link.label || ""))
+            ?.url ||
           "",
       });
     } else {
@@ -469,6 +509,18 @@ function Admin() {
         };
       }
 
+      if (active === "skills") {
+        itemToSave.style = draft.style || "skill-purple";
+      }
+
+      if (active === "experiences") {
+        itemToSave.style = draft.style || "experience-purple";
+      }
+
+      if (active === "leadership") {
+        itemToSave.style = draft.style || "leadership-purple";
+      }
+
       const collectionRef = ref(database, `portfolio/${active}`);
 
       if (editingId === "new") {
@@ -529,7 +581,121 @@ function Admin() {
     }
   }
 
-  // HERO IMAGE UPLOAD
+  // CLOUDINARY RESUME UPLOAD
+  async function uploadResume(event) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    setError("");
+    setNotice("");
+
+    if (
+      file.type !== "application/pdf" &&
+      !file.name.toLowerCase().endsWith(".pdf")
+    ) {
+      setError("Please select a PDF file.");
+      event.target.value = "";
+      return;
+    }
+
+    if (file.size > 10 * 1024 * 1024) {
+      setError("Resume PDF must be 10 MB or less.");
+      event.target.value = "";
+      return;
+    }
+
+    if (!database) {
+      setError("Database is not configured.");
+      event.target.value = "";
+      return;
+    }
+
+    setUploadingResume(true);
+
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+      formData.append("upload_preset", CLOUDINARY_UPLOAD_PRESET);
+
+      const response = await fetch(
+        `https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/raw/upload`,
+        {
+          method: "POST",
+          body: formData,
+        }
+      );
+
+      const result = await response.json();
+
+      if (!response.ok || !result.secure_url) {
+        throw new Error(
+          result.error?.message || "Cloudinary resume upload failed."
+        );
+      }
+
+      const updatedContent = {
+        ...siteContent,
+        resumeUrl: result.secure_url,
+        resumeFileName: file.name,
+        resumePublicId: result.public_id || "",
+      };
+
+      await set(
+        ref(database, "portfolio/siteContent"),
+        updatedContent
+      );
+
+      setSiteContent(updatedContent);
+      setNotice("Resume uploaded and published successfully.");
+    } catch (uploadError) {
+      console.error(uploadError);
+      setError(uploadError.message || "Resume upload failed.");
+    } finally {
+      setUploadingResume(false);
+      event.target.value = "";
+    }
+  }
+
+  // REMOVE RESUME FROM PUBLIC PORTFOLIO
+  async function removeResume() {
+    if (!siteContent.resumeUrl) return;
+
+    if (
+      !window.confirm(
+        "Remove the current resume from your public portfolio?"
+      )
+    ) {
+      return;
+    }
+
+    setDeletingResume(true);
+    setError("");
+    setNotice("");
+
+    try {
+      const updatedContent = {
+        ...siteContent,
+        resumeUrl: "",
+        resumeFileName: "",
+        resumePublicId: "",
+      };
+
+      await set(
+        ref(database, "portfolio/siteContent"),
+        updatedContent
+      );
+
+      setSiteContent(updatedContent);
+      setNotice("Resume removed from your public portfolio.");
+    } catch (removeError) {
+      console.error(removeError);
+      setError("Could not remove the resume.");
+    } finally {
+      setDeletingResume(false);
+    }
+  }
+
+  // CLOUDINARY HERO IMAGE UPLOAD
   async function uploadProfileImage(event) {
     const file = event.target.files?.[0];
     if (!file) return;
@@ -807,6 +973,18 @@ function Admin() {
           Hero Profile Picture
         </button>
 
+        <button
+          className={active === "resume" ? "admin-nav active" : "admin-nav"}
+          onClick={() => {
+            setActive("resume");
+            setEditingId(null);
+            setError("");
+            setNotice("");
+          }}
+        >
+          Resume Manager
+        </button>
+
         {collections.map((item) => (
           <button
             key={item.key}
@@ -839,7 +1017,9 @@ function Admin() {
                 ? "Website Settings"
                 : active === "hero"
                   ? "Hero Profile Picture"
-                  : collections.find((item) => item.key === active)?.label}
+                  : active === "resume"
+                    ? "Resume Manager"
+                    : collections.find((item) => item.key === active)?.label}
             </h1>
           </div>
           <span className="admin-user">{user.email}</span>
@@ -897,6 +1077,101 @@ function Admin() {
                 </button>
               </div>
             </form>
+          </div>
+        )}
+
+        {/* RESUME MANAGER */}
+        {active === "resume" && (
+          <div className="admin-settings">
+            <div className="admin-content-head">
+              <div>
+                <h2>Manage Your Resume</h2>
+                <p className="admin-muted">
+                  Upload a PDF to update the resume available on your public portfolio.
+                </p>
+              </div>
+            </div>
+
+            <div className="editor-card resume-manager">
+              <div className="editor-heading">
+                <h2>Current Resume</h2>
+              </div>
+
+              {siteContent.resumeUrl ? (
+                <>
+                  <div className="resume-file-preview">
+                    <div className="resume-file-icon">PDF</div>
+                    <div className="resume-file-details">
+                      <strong>
+                        {siteContent.resumeFileName || "Portfolio Resume.pdf"}
+                      </strong>
+                      <p className="admin-muted">Currently published</p>
+                    </div>
+                  </div>
+
+                  <div className="editor-actions">
+                    <a
+                      className="admin-primary"
+                      href={siteContent.resumeUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      Preview Resume ↗
+                    </a>
+
+                    <a
+                      className="admin-quiet"
+                      href={siteContent.resumeUrl}
+                      download={siteContent.resumeFileName || "Resume.pdf"}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      Download PDF
+                    </a>
+
+                    <button
+                      type="button"
+                      className="admin-quiet"
+                      onClick={removeResume}
+                      disabled={deletingResume}
+                    >
+                      {deletingResume ? "Removing..." : "Remove Resume"}
+                    </button>
+                  </div>
+                </>
+              ) : (
+                <div className="admin-empty">
+                  <span>PDF</span>
+                  <h2>No resume uploaded</h2>
+                  <p>
+                    Upload your resume PDF to make it available on your portfolio.
+                  </p>
+                </div>
+              )}
+
+              <div className="editor-heading">
+                <h2>{siteContent.resumeUrl ? "Replace Resume" : "Upload Resume"}</h2>
+              </div>
+
+              <label className="admin-upload-label">
+                Select Resume PDF
+                <input
+                  type="file"
+                  accept="application/pdf,.pdf"
+                  onChange={uploadResume}
+                  disabled={uploadingResume}
+                />
+              </label>
+
+              {uploadingResume && (
+                <p className="admin-muted">Uploading your resume...</p>
+              )}
+
+              <p className="admin-muted">
+                PDF format only. Maximum file size: 10 MB. Uploading a new PDF
+                automatically updates the resume link on your public website.
+              </p>
+            </div>
           </div>
         )}
 
@@ -964,7 +1239,9 @@ function Admin() {
                 />
               </label>
 
-              {uploadingImage && <p className="admin-muted">Uploading image...</p>}
+              {uploadingImage && (
+                <p className="admin-muted">Uploading image...</p>
+              )}
 
               {imagePreview && (
                 <>
@@ -1352,10 +1629,7 @@ function Admin() {
 
                       {draft.image ? (
                         <div className="portfolio-upload-preview certificate-upload-preview">
-                          <img
-                            src={draft.image}
-                            alt="Certificate preview"
-                          />
+                          <img src={draft.image} alt="Certificate preview" />
                           <button
                             type="button"
                             className="admin-quiet"
@@ -1376,15 +1650,31 @@ function Admin() {
 
                 {/* SKILLS FORM */}
                 {active === "skills" && (
-                  <label>
-                    Skill Name
-                    <input
-                      value={draft.name || ""}
-                      onChange={(e) => updateDraft("name", e.target.value)}
-                      required
-                      placeholder="Enter skill name"
-                    />
-                  </label>
+                  <div className="portfolio-item-form">
+                    <label>
+                      Skill Name
+                      <input
+                        value={draft.name || ""}
+                        onChange={(e) => updateDraft("name", e.target.value)}
+                        required
+                        placeholder="Enter skill name"
+                      />
+                    </label>
+
+                    <label>
+                      Skill Card Color
+                      <select
+                        value={draft.style || "skill-purple"}
+                        onChange={(e) => updateDraft("style", e.target.value)}
+                      >
+                        {skillColors.map((color) => (
+                          <option key={color.value} value={color.value}>
+                            {color.label}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  </div>
                 )}
 
                 {/* EXPERIENCE FORM */}
@@ -1441,6 +1731,20 @@ function Admin() {
                         placeholder="Describe your responsibilities and work..."
                       />
                     </label>
+
+                    <label>
+                      Experience Card Color
+                      <select
+                        value={draft.style || "experience-purple"}
+                        onChange={(e) => updateDraft("style", e.target.value)}
+                      >
+                        {experienceColors.map((color) => (
+                          <option key={color.value} value={color.value}>
+                            {color.label}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
                   </div>
                 )}
 
@@ -1488,6 +1792,20 @@ function Admin() {
                         }
                         placeholder="Describe your contribution..."
                       />
+                    </label>
+
+                    <label>
+                      Leadership Card Color
+                      <select
+                        value={draft.style || "leadership-purple"}
+                        onChange={(e) => updateDraft("style", e.target.value)}
+                      >
+                        {leadershipColors.map((color) => (
+                          <option key={color.value} value={color.value}>
+                            {color.label}
+                          </option>
+                        ))}
+                      </select>
                     </label>
                   </div>
                 )}

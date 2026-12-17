@@ -257,7 +257,20 @@ const defaultSiteContent = {
   heroImageX: 50,
   heroImageY: 50,
   heroImageZoom: 100,
+  resumeUrl: "",
+  resumeFileName: "Hiba_Shakeel_CV.pdf",
 };
+
+function normalizeData(value) {
+  if (value === null || value === undefined) return [];
+
+  if (Array.isArray(value)) return value;
+
+  return Object.entries(value).map(([id, item]) => ({
+    id,
+    ...item,
+  }));
+}
 
 function CertificateCard({ certificate, index, onPreview }) {
   const [imageError, setImageError] = useState(false);
@@ -284,7 +297,7 @@ function CertificateCard({ certificate, index, onPreview }) {
             onError={() => setImageError(true)}
           />
         ) : (
-          <div className={`certificate-placeholder ${certificate.color}`}>
+          <div className={`certificate-placeholder ${certificate.color || "certificate-purple"}`}>
             <span className="placeholder-icon">✦</span>
             <span className="placeholder-label">CERTIFICATE</span>
             <strong>{certificate.title}</strong>
@@ -307,9 +320,19 @@ function CertificateCard({ certificate, index, onPreview }) {
         <h3>{certificate.title}</h3>
         <p>{certificate.organization}</p>
         <span className="certificate-skill">{certificate.skill}</span>
-        {certificate.issueDate && <span className="certificate-date">{certificate.issueDate}</span>}
+
+        {certificate.issueDate && (
+          <span className="certificate-date">{certificate.issueDate}</span>
+        )}
+
         {certificate.credentialUrl && (
-          <a className="certificate-credential-link" href={certificate.credentialUrl} target="_blank" rel="noreferrer" onClick={(event) => event.stopPropagation()}>
+          <a
+            className="certificate-credential-link"
+            href={certificate.credentialUrl}
+            target="_blank"
+            rel="noreferrer"
+            onClick={(event) => event.stopPropagation()}
+          >
             Verify credential ↗
           </a>
         )}
@@ -327,23 +350,35 @@ function App() {
   useEffect(() => {
     if (!isFirebaseConfigured || !database) return undefined;
 
-    const sections = ["projects", "certificates", "skills", "experiences", "leadership"];
+    const sections = [
+      "projects",
+      "certificates",
+      "skills",
+      "experiences",
+      "leadership",
+    ];
+
     const unsubscribers = sections.map((section) =>
       onValue(ref(database, `portfolio/${section}`), (snapshot) => {
         const value = snapshot.val();
-        const normalized = value === null
-          ? []
-          : Array.isArray(value)
-            ? value
-            : Object.entries(value).map(([id, item]) => ({ id, ...item }));
-        setLiveData((current) => ({ ...current, [section]: normalized }));
+
+        setLiveData((current) => ({
+          ...current,
+          [section]:
+            value === null
+              ? []
+              : normalizeData(value),
+        }));
       })
     );
 
     const siteContentUnsubscribe = onValue(
       ref(database, "portfolio/siteContent"),
       (snapshot) => {
-        setSiteContent({ ...defaultSiteContent, ...(snapshot.val() || {}) });
+        setSiteContent({
+          ...defaultSiteContent,
+          ...(snapshot.val() || {}),
+        });
       }
     );
 
@@ -353,11 +388,15 @@ function App() {
     };
   }, []);
 
-  const displayProjects = liveData.projects || projects;
-  const displayCertificates = liveData.certificates || certificates;
-  const displaySkills = liveData.skills || skills;
-  const displayExperiences = liveData.experiences || experiences;
-  const displayLeadership = liveData.leadership || leadership;
+  const displayProjects = liveData.projects ?? projects;
+  const displayCertificates = liveData.certificates ?? certificates;
+  const displaySkills = liveData.skills ?? skills;
+  const displayExperiences = liveData.experiences ?? experiences;
+  const displayLeadership = liveData.leadership ?? leadership;
+
+  const resumeUrl = siteContent.resumeUrl || "";
+  const resumeFileName =
+    siteContent.resumeFileName || "Hiba_Shakeel_CV.pdf";
 
   const navigation = [
     "Home",
@@ -435,26 +474,35 @@ function App() {
               )}
             </h1>
 
-            <p className="hero-description">{siteContent.heroDescription}</p>
+            <p className="hero-description">
+              {siteContent.heroDescription}
+            </p>
 
             <div className="hero-buttons">
               <a href="#projects" className="primary-button">
                 Explore My Work ↗
               </a>
+
               <a href="#contact" className="secondary-button">
                 Contact Me ✉
               </a>
-              <a
-                href="/Hiba_Shakeel_CV.pdf"
-                download="Hiba_Shakeel_CV.pdf"
-                className="secondary-button"
-              >
-                Download Resume ↓
-              </a>
+
+              {resumeUrl && (
+                <a
+                  href={resumeUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="secondary-button"
+                  download={resumeFileName}
+                >
+                  Download Resume ↓
+                </a>
+              )}
             </div>
 
             <div className="hero-socials">
               <span>LET'S CONNECT</span>
+
               <a
                 href={siteContent.github}
                 target="_blank"
@@ -463,6 +511,7 @@ function App() {
               >
                 GH
               </a>
+
               <a
                 href={siteContent.linkedin}
                 target="_blank"
@@ -471,6 +520,7 @@ function App() {
               >
                 in
               </a>
+
               <a href={`mailto:${siteContent.email}`}>✉</a>
             </div>
           </motion.div>
@@ -504,7 +554,7 @@ function App() {
                   <img
                     className="profile-photo"
                     src={siteContent.heroImage}
-                    alt="Hiba Shakeel"
+                    alt="Portfolio profile"
                     style={{
                       position: "absolute",
                       inset: 0,
@@ -547,9 +597,13 @@ function App() {
         <section className="about section" id="about">
           <div className="section-heading">
             <span className="eyebrow">01 — ABOUT ME</span>
+
             <h2>
               {siteContent.aboutTitle === defaultSiteContent.aboutTitle ? (
-                <>A little about <span className="gradient-text">my journey.</span></>
+                <>
+                  A little about{" "}
+                  <span className="gradient-text">my journey.</span>
+                </>
               ) : (
                 <span className="gradient-text">{siteContent.aboutTitle}</span>
               )}
@@ -565,19 +619,28 @@ function App() {
               <a href="#contact" className="text-link">
                 Let's work together ↗
               </a>
-              <a
-                href="/Hiba_Shakeel_CV.pdf"
-                download="Hiba_Shakeel_CV.pdf"
-                className="text-link"
-                style={{ display: "inline-block", marginTop: "14px" }}
-              >
-                Download my resume ↓
-              </a>
+
+              {resumeUrl && (
+                <a
+                  href={resumeUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-link"
+                  download={resumeFileName}
+                  style={{
+                    display: "inline-block",
+                    marginTop: "14px",
+                  }}
+                >
+                  Download my resume ↓
+                </a>
+              )}
             </div>
 
             <div className="education-card">
               <span className="card-icon">✦</span>
               <span className="eyebrow">MY EDUCATION</span>
+
               <h3>{siteContent.educationDegree}</h3>
               <p>{siteContent.educationInstitute}</p>
 
@@ -587,8 +650,10 @@ function App() {
               </div>
 
               <div className="education-divider"></div>
+
               <h4>{siteContent.intermediateTitle}</h4>
               <p>{siteContent.intermediateDetails}</p>
+
               <h4>{siteContent.matricTitle}</h4>
               <p>{siteContent.matricDetails}</p>
             </div>
@@ -604,6 +669,7 @@ function App() {
                 <span className="gradient-text">ideas to life.</span>
               </h2>
             </div>
+
             <span className="project-count">
               {String(displayProjects.length).padStart(2, "0")} PROJECTS
             </span>
@@ -621,28 +687,49 @@ function App() {
               >
                 <div className={`project-art ${project.style || "purple"}`}>
                   {project.image ? (
-                    <img className="project-cover-image" src={project.image} alt={`${project.title} project preview`} loading="lazy" />
+                    <img
+                      className="project-cover-image"
+                      src={project.image}
+                      alt={`${project.title} project preview`}
+                      loading="lazy"
+                    />
                   ) : (
-                    <span className="project-art-symbol">{project.symbol || "✦"}</span>
+                    <span className="project-art-symbol">
+                      {project.symbol || "✦"}
+                    </span>
                   )}
-                  <span className="project-number">{project.number || String(index + 1).padStart(2, "0")}</span>
-                  <span className="project-art-caption">SELECTED PROJECT</span>
+
+                  <span className="project-number">
+                    {project.number || String(index + 1).padStart(2, "0")}
+                  </span>
+
+                  <span className="project-art-caption">
+                    SELECTED PROJECT
+                  </span>
                 </div>
 
                 <div className="project-info">
-                  <span className="eyebrow">{project.category || "SELECTED PROJECT"}</span>
+                  <span className="eyebrow">
+                    {project.category || "SELECTED PROJECT"}
+                  </span>
+
                   <h3>{project.title}</h3>
                   <p>{project.description}</p>
+
                   {(project.role || project.projectType) && (
                     <p className="project-meta-line">
-                      {project.role}{project.role && project.projectType ? " · " : ""}{project.projectType}
+                      {project.role}
+                      {project.role && project.projectType ? " · " : ""}
+                      {project.projectType}
                     </p>
                   )}
 
                   <div className="project-tags">
-                    {(Array.isArray(project.tags) ? project.tags : []).map((tag, tagIndex) => (
-                      <span key={`${tag}-${tagIndex}`}>{tag}</span>
-                    ))}
+                    {(Array.isArray(project.tags) ? project.tags : []).map(
+                      (tag, tagIndex) => (
+                        <span key={`${tag}-${tagIndex}`}>{tag}</span>
+                      )
+                    )}
                   </div>
 
                   <div
@@ -653,26 +740,28 @@ function App() {
                       marginTop: "18px",
                     }}
                   >
-                    {(Array.isArray(project.links) ? project.links : []).map((link) => (
-                      <a
-                        key={link.url}
-                        href={link.url}
-                        target="_blank"
-                        rel="noreferrer"
-                        aria-label={`${link.label} for ${project.title}`}
-                        style={{
-                          display: "inline-flex",
-                          alignItems: "center",
-                          gap: "6px",
-                          fontWeight: 600,
-                          fontSize: "0.9rem",
-                          color: "#7667E8",
-                          textDecoration: "none",
-                        }}
-                      >
-                        {link.label} ↗
-                      </a>
-                    ))}
+                    {(Array.isArray(project.links) ? project.links : []).map(
+                      (link, linkIndex) => (
+                        <a
+                          key={link.url || linkIndex}
+                          href={link.url}
+                          target="_blank"
+                          rel="noreferrer"
+                          aria-label={`${link.label} for ${project.title}`}
+                          style={{
+                            display: "inline-flex",
+                            alignItems: "center",
+                            gap: "6px",
+                            fontWeight: 600,
+                            fontSize: "0.9rem",
+                            color: "#7667E8",
+                            textDecoration: "none",
+                          }}
+                        >
+                          {link.label} ↗
+                        </a>
+                      )
+                    )}
                   </div>
                 </div>
               </motion.article>
@@ -688,16 +777,21 @@ function App() {
           <div className="section-heading heading-row">
             <div>
               <span className="eyebrow">03 — LEARNING & ACHIEVEMENTS</span>
+
               <h2>
                 Certifications &{" "}
                 <span className="gradient-text">learning journey.</span>
               </h2>
+
               <p className="section-description">
                 A collection of courses and certifications reflecting
                 my interest in technology, design, and continuous learning.
               </p>
             </div>
-            <span className="project-count">{String(displayCertificates.length).padStart(2, "0")} CERTIFICATES</span>
+
+            <span className="project-count">
+              {String(displayCertificates.length).padStart(2, "0")} CERTIFICATES
+            </span>
           </div>
 
           <div className="certificate-grid">
@@ -716,15 +810,20 @@ function App() {
           <div className="section-heading heading-row">
             <div>
               <span className="eyebrow">04 — PROFESSIONAL JOURNEY</span>
+
               <h2>
                 My work <span className="gradient-text">experience.</span>
               </h2>
+
               <p className="section-description">
                 Roles and professional experiences that have contributed
                 to my growth.
               </p>
             </div>
-            <span className="project-count">{String(displayExperiences.length).padStart(2, "0")} EXPERIENCES</span>
+
+            <span className="project-count">
+              {String(displayExperiences.length).padStart(2, "0")} EXPERIENCES
+            </span>
           </div>
 
           <div className="experience-grid">
@@ -738,16 +837,27 @@ function App() {
                 transition={{ duration: 0.5, delay: index * 0.1 }}
                 whileHover={{ y: -7 }}
               >
-                <div className={`experience-art ${item.style}`}>
-                  <span className="experience-symbol">{item.symbol}</span>
-                  <span className="experience-number">{item.number}</span>
+                <div
+                  className={`experience-art ${item.style || "experience-purple"}`}
+                >
+                  <span className="experience-symbol">
+                    {item.symbol || "✦"}
+                  </span>
+
+                  <span className="experience-number">
+                    {item.number || String(index + 1).padStart(2, "0")}
+                  </span>
                 </div>
 
                 <div className="experience-info">
-                  <span className="experience-status">{item.status}</span>
+                  <span className="experience-status">
+                    {item.status || "Experience"}
+                  </span>
+
                   <h3>{item.role}</h3>
                   <h4>{item.organization}</h4>
                   <p>{item.description}</p>
+
                   <div className="experience-duration">
                     <span>◷</span> {item.duration}
                   </div>
@@ -761,15 +871,20 @@ function App() {
           <div className="section-heading heading-row">
             <div>
               <span className="eyebrow">05 — LEADERSHIP & ACTIVITIES</span>
+
               <h2>
                 Beyond the <span className="gradient-text">work.</span>
               </h2>
+
               <p className="section-description">
                 Leadership, representation, and creative contributions
                 across different communities and activities.
               </p>
             </div>
-            <span className="project-count">{String(displayLeadership.length).padStart(2, "0")} ROLES</span>
+
+            <span className="project-count">
+              {String(displayLeadership.length).padStart(2, "0")} ROLES
+            </span>
           </div>
 
           <div className="leadership-grid">
@@ -783,11 +898,16 @@ function App() {
                 transition={{ duration: 0.5, delay: index * 0.1 }}
                 whileHover={{ y: -7 }}
               >
-                <div className={`leadership-icon ${item.style}`}>
-                  {item.symbol}
+                <div
+                  className={`leadership-icon ${item.style || "leadership-purple"}`}
+                >
+                  {item.symbol || "✦"}
                 </div>
 
-                <span className="leadership-number">ROLE {item.number}</span>
+                <span className="leadership-number">
+                  ROLE {item.number || String(index + 1).padStart(2, "0")}
+                </span>
+
                 <h3>{item.role}</h3>
                 <h4>{item.organization}</h4>
                 <p>{item.description}</p>
@@ -800,43 +920,70 @@ function App() {
         <section className="skills section" id="skills">
           <div className="section-heading">
             <span className="eyebrow">06 — MY TOOLKIT</span>
+
             <h2>
               Tools I use to <span className="gradient-text">create.</span>
             </h2>
+
             <p className="section-description">
               Technologies and creative tools I have worked with across my projects.
             </p>
           </div>
 
           <div className="skills-grid">
-            {displaySkills.map((skill, index) => (
-              <motion.div
-                className="skill-item"
-                key={typeof skill === "string" ? skill : skill.id || skill.name}
-                initial={{ opacity: 0, y: 15 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ delay: index * 0.04 }}
-              >
-                <span className="skill-star">✳</span>
-                {typeof skill === "string" ? skill : skill.name}
-              </motion.div>
-            ))}
+            {displaySkills.map((skill, index) => {
+              const skillName =
+                typeof skill === "string" ? skill : skill.name;
+
+              const skillStyle =
+                typeof skill === "string"
+                  ? "skill-purple"
+                  : skill.style || "skill-purple";
+
+              return (
+                <motion.div
+                  className={`skill-item ${skillStyle}`}
+                  key={
+                    typeof skill === "string"
+                      ? skill
+                      : skill.id || skill.name || index
+                  }
+                  initial={{ opacity: 0, y: 15 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true }}
+                  transition={{ delay: index * 0.04 }}
+                >
+                  <span className="skill-star">✳</span>
+                  {skillName}
+                </motion.div>
+              );
+            })}
           </div>
         </section>
 
         <section className="contact section" id="contact">
           <div className="contact-card">
             <span className="eyebrow">07 — GET IN TOUCH</span>
+
             <h2>
               {siteContent.contactTitle === defaultSiteContent.contactTitle ? (
-                <>Have an idea? Let's make it <span className="gradient-text">happen.</span></>
+                <>
+                  Have an idea? Let's make it{" "}
+                  <span className="gradient-text">happen.</span>
+                </>
               ) : (
-                <span className="gradient-text">{siteContent.contactTitle}</span>
+                <span className="gradient-text">
+                  {siteContent.contactTitle}
+                </span>
               )}
             </h2>
+
             <p>{siteContent.contactDescription}</p>
-            <a href={`mailto:${siteContent.contactEmail || siteContent.email}`} className="primary-button">
+
+            <a
+              href={`mailto:${siteContent.contactEmail || siteContent.email}`}
+              className="primary-button"
+            >
               Say Hello ✉
             </a>
           </div>
@@ -871,14 +1018,20 @@ function App() {
                 <img
                   src={selectedCertificate.image}
                   alt={selectedCertificate.title}
-                  onError={(event) => { event.currentTarget.style.display = "none"; }}
+                  onError={(event) => {
+                    event.currentTarget.style.display = "none";
+                  }}
                 />
               ) : (
-                <div className={`certificate-placeholder ${selectedCertificate.color || "certificate-purple"}`}>
+                <div
+                  className={`certificate-placeholder ${selectedCertificate.color || "certificate-purple"}`}
+                >
                   <span className="placeholder-icon">✦</span>
                   <span className="placeholder-label">CERTIFICATE</span>
                   <strong>{selectedCertificate.title}</strong>
-                  <span className="placeholder-organization">{selectedCertificate.organization}</span>
+                  <span className="placeholder-organization">
+                    {selectedCertificate.organization}
+                  </span>
                 </div>
               )}
 
@@ -887,8 +1040,20 @@ function App() {
                 <h3>{selectedCertificate.title}</h3>
                 <p>{selectedCertificate.organization}</p>
                 <span>{selectedCertificate.skill}</span>
-                {selectedCertificate.issueDate && <p>{selectedCertificate.issueDate}</p>}
-                {selectedCertificate.credentialUrl && <a href={selectedCertificate.credentialUrl} target="_blank" rel="noreferrer">Verify credential ↗</a>}
+
+                {selectedCertificate.issueDate && (
+                  <p>{selectedCertificate.issueDate}</p>
+                )}
+
+                {selectedCertificate.credentialUrl && (
+                  <a
+                    href={selectedCertificate.credentialUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    Verify credential ↗
+                  </a>
+                )}
               </div>
             </motion.div>
           </motion.div>
@@ -899,7 +1064,9 @@ function App() {
         <a href="#home" className="logo">
           hiba<span>.</span>
         </a>
+
         <p>Designed & developed with creativity by Hiba Shakeel.</p>
+
         <span>© {new Date().getFullYear()} Hiba Shakeel</span>
       </footer>
     </div>
