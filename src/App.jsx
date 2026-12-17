@@ -273,8 +273,6 @@ function normalizeData(value) {
 }
 
 function CertificateCard({ certificate, index, onPreview }) {
-  const [imageError, setImageError] = useState(false);
-
   return (
     <motion.article
       className="certificate-card"
@@ -293,23 +291,6 @@ function CertificateCard({ certificate, index, onPreview }) {
             {certificate.organization}
           </span>
         </div>
-
-        {certificate.image && !imageError && (
-          <button
-            type="button"
-            className="certificate-thumbnail-button"
-            onClick={() => onPreview(certificate)}
-            aria-label={`View ${certificate.title} certificate image`}
-          >
-            <img
-              src={certificate.image}
-              alt={`${certificate.title} certificate thumbnail`}
-              className="certificate-thumbnail"
-              onError={() => setImageError(true)}
-            />
-            <span>Preview</span>
-          </button>
-        )}
       </div>
 
       <div className="certificate-info">
@@ -324,6 +305,7 @@ function CertificateCard({ certificate, index, onPreview }) {
           type="button"
           className="certificate-open-button"
           onClick={() => onPreview(certificate)}
+          aria-label={`View ${certificate.title} certificate`}
         >
           View Certificate <span aria-hidden="true">↗</span>
         </button>
@@ -352,6 +334,7 @@ function App() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [selectedCertificate, setSelectedCertificate] = useState(null);
   const [certificateZoom, setCertificateZoom] = useState(1);
+  const [certificatePreviewError, setCertificatePreviewError] = useState(false);
   const [liveData, setLiveData] = useState({});
   const [siteContent, setSiteContent] = useState(defaultSiteContent);
 
@@ -409,6 +392,7 @@ function App() {
 
   const openCertificate = (certificate) => {
     setCertificateZoom(1);
+    setCertificatePreviewError(false);
     setSelectedCertificate(certificate);
   };
 
@@ -1055,15 +1039,13 @@ function App() {
                 ×
               </button>
 
-              {selectedCertificate.image ? (
+              {selectedCertificate.image && !certificatePreviewError ? (
                 <div className="certificate-modal-image-wrap">
                   <img
                     src={selectedCertificate.image}
                     alt={`${selectedCertificate.title} certificate`}
                     style={{ transform: `scale(${certificateZoom})` }}
-                    onError={(event) => {
-                      event.currentTarget.style.display = "none";
-                    }}
+                    onError={() => setCertificatePreviewError(true)}
                   />
                 </div>
               ) : (
@@ -1079,7 +1061,7 @@ function App() {
                 </div>
               )}
 
-              {selectedCertificate.image && (
+              {selectedCertificate.image && !certificatePreviewError && (
                 <div className="certificate-zoom-controls" aria-label="Image zoom controls">
                   <button
                     type="button"
