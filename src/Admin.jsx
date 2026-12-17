@@ -13,11 +13,7 @@ import {
   remove,
   set,
 } from "firebase/database";
-import {
-  auth,
-  database,
-  isFirebaseConfigured,
-} from "./firebase";
+import { auth, database, isFirebaseConfigured } from "./firebase";
 
 import "./admin.css";
 import "./admin-content-enhancements.css";
@@ -31,6 +27,78 @@ const collections = [
   { key: "skills", label: "Skills" },
   { key: "experiences", label: "Experience" },
   { key: "leadership", label: "Leadership" },
+];
+
+const projectCategories = [
+  "AI & Machine Learning",
+  "Web Development",
+  "UI/UX Design",
+  "Healthcare Technology",
+  "Cybersecurity",
+  "Business Intelligence",
+  "Data Analytics",
+  "Mobile App Development",
+];
+
+const projectTypes = [
+  "Academic Project",
+  "Personal Project",
+  "Team Project",
+  "Hackathon Project",
+  "Client Project",
+];
+
+const organizations = [
+  "Google",
+  "Microsoft",
+  "IBM",
+  "Coursera",
+  "UNESCO",
+  "freeCodeCamp",
+  "Meta",
+  "AWS",
+  "Harvard University",
+  "Cisco",
+  "Canva",
+  "Figma",
+];
+
+const certificateSkills = [
+  "Artificial Intelligence",
+  "AI Ethics",
+  "Cybersecurity",
+  "Web Development",
+  "UI/UX Design",
+  "Graphic Design",
+  "Data Analytics",
+  "Cloud Computing",
+  "Digital Marketing",
+  "Prompt Engineering",
+  "Programming",
+];
+
+const technologies = [
+  "React",
+  "JavaScript",
+  "Python",
+  "Machine Learning",
+  "HTML",
+  "CSS",
+  "Firebase",
+  "Node.js",
+  "Express.js",
+  "MongoDB",
+  "SQL",
+  "Java",
+  "PHP",
+  "Tableau",
+  "Power BI",
+  "Figma",
+  "UI/UX",
+  "GitHub",
+  "Flask",
+  "Dask",
+  "HCI",
 ];
 
 const emptyItem = {
@@ -87,13 +155,11 @@ const defaultSiteContent = {
     "Software Engineer and UI/UX Designer passionate about creating meaningful digital products through thoughtful design and technology.",
   heroCardTitle: "Design. Develop. Create.",
   heroCardDescription: "Turning ideas into digital experiences.",
-
   aboutTitle: "A little about my journey.",
   aboutLead:
     "I enjoy bringing ideas to life through a combination of technology, creativity, and user-focused thinking.",
   aboutDescription:
     "I'm currently pursuing a Bachelor's degree in Software Engineering at Jinnah University for Women. My interests include frontend development, UI/UX design, and building practical digital solutions.",
-
   educationDegree: "BS Software Engineering",
   educationInstitute: "Jinnah University for Women",
   educationDuration: "2024 — 2027",
@@ -102,16 +168,13 @@ const defaultSiteContent = {
   intermediateDetails: "2021 — 2023 · Grade A",
   matricTitle: "Matriculation — Computer Science",
   matricDetails: "2021 · Grade A1",
-
   contactTitle: "Have an idea? Let's make it happen.",
   contactDescription:
     "I'm always interested in learning, collaborating, and exploring creative opportunities.",
   contactEmail: "your-email@example.com",
-
   github: "https://github.com/Hibashakeel",
   linkedin: "https://linkedin.com/",
   email: "your-email@example.com",
-
   heroImage: "",
   heroImageX: 50,
   heroImageY: 50,
@@ -132,6 +195,15 @@ function normalizeRecords(value) {
     ...(typeof item === "string" ? { name: item } : item || {}),
     id,
   }));
+}
+
+function parseTags(value) {
+  if (Array.isArray(value)) return value;
+
+  return String(value || "")
+    .split(",")
+    .map((tag) => tag.trim())
+    .filter(Boolean);
 }
 
 function Admin() {
@@ -211,26 +283,22 @@ function Admin() {
     return () => unsubscribers.forEach((unsubscribe) => unsubscribe());
   }, [authorized]);
 
-  // LOAD WEBSITE TEXT AND HERO IMAGE SETTINGS
+  // LOAD WEBSITE SETTINGS
   useEffect(() => {
     if (!authorized || !database) return undefined;
 
     const unsubscribe = onValue(
       ref(database, "portfolio/siteContent"),
       (snapshot) => {
-        const saved = snapshot.val() || {};
-
         const updated = {
           ...defaultSiteContent,
-          ...saved,
+          ...(snapshot.val() || {}),
         };
 
         setSiteContent(updated);
         setImagePreview(updated.heroImage || "");
       },
-      () => {
-        setError("Could not load website settings.");
-      }
+      () => setError("Could not load website settings.")
     );
 
     return unsubscribe;
@@ -243,17 +311,12 @@ function Admin() {
     setNotice("");
 
     try {
-      await signInWithEmailAndPassword(
-        auth,
-        email.trim(),
-        password
-      );
+      await signInWithEmailAndPassword(auth, email.trim(), password);
     } catch {
       setError("Login failed. Check your email and password.");
     }
   }
 
-  // LOGOUT
   async function logout() {
     if (auth) await signOut(auth);
   }
@@ -261,26 +324,34 @@ function Admin() {
   // COLLECTION EDITING
   function startNew() {
     setEditingId("new");
-    setDraft({ ...emptyItem[active] });
+    setDraft({
+      ...emptyItem[active],
+    });
     setError("");
     setNotice("");
   }
 
   function startEdit(item) {
     const { id, ...data } = item;
-
     setEditingId(id);
 
     if (active === "skills") {
       setDraft({ name: data.name || "" });
     } else if (active === "projects") {
       const projectLinks = Array.isArray(data.links) ? data.links : [];
+
       setDraft({
         ...emptyItem.projects,
         ...data,
-        tags: Array.isArray(data.tags) ? data.tags : [],
-        githubUrl: data.githubUrl || projectLinks.find((link) => /github/i.test(link.label || ""))?.url || "",
-        liveDemoUrl: data.liveDemoUrl || projectLinks.find((link) => /live|demo|website/i.test(link.label || ""))?.url || "",
+        tags: parseTags(data.tags).join(", "),
+        githubUrl:
+          data.githubUrl ||
+          projectLinks.find((link) => /github/i.test(link.label || ""))?.url ||
+          "",
+        liveDemoUrl:
+          data.liveDemoUrl ||
+          projectLinks.find((link) => /live|demo|website/i.test(link.label || ""))?.url ||
+          "",
       });
     } else {
       setDraft({
@@ -300,17 +371,20 @@ function Admin() {
     }));
   }
 
+  // CLOUDINARY RECORD IMAGE UPLOAD
   async function uploadRecordImage(event) {
     const file = event.target.files?.[0];
     if (!file) return;
 
     setError("");
     setNotice("");
+
     if (!file.type.startsWith("image/")) {
       setError("Please select a valid image file.");
       event.target.value = "";
       return;
     }
+
     if (file.size > 5 * 1024 * 1024) {
       setError("Image size must be 5 MB or less.");
       event.target.value = "";
@@ -318,18 +392,23 @@ function Admin() {
     }
 
     setUploadingRecordImage(true);
+
     try {
       const formData = new FormData();
       formData.append("file", file);
       formData.append("upload_preset", CLOUDINARY_UPLOAD_PRESET);
+
       const response = await fetch(
         `https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/image/upload`,
         { method: "POST", body: formData }
       );
+
       const result = await response.json();
+
       if (!response.ok || !result.secure_url) {
         throw new Error(result.error?.message || "Image upload failed.");
       }
+
       updateDraft("image", result.secure_url);
       setNotice("Image uploaded. Save the item to publish it.");
     } catch (uploadError) {
@@ -344,43 +423,71 @@ function Admin() {
     updateDraft("image", "");
   }
 
+  // SAVE COLLECTION ITEM
   async function saveItem(event) {
     event.preventDefault();
     setError("");
     setNotice("");
+
     if (!database) return;
 
     try {
       let itemToSave = { ...draft };
+
       if (active === "projects") {
+        const tags = parseTags(draft.tags);
         const links = [];
-        if (draft.githubUrl?.trim()) links.push({ label: "GitHub Repository", url: draft.githubUrl.trim() });
-        if (draft.liveDemoUrl?.trim()) links.push({ label: "Live Demo", url: draft.liveDemoUrl.trim() });
+
+        if (draft.githubUrl?.trim()) {
+          links.push({
+            label: "GitHub Repository",
+            url: draft.githubUrl.trim(),
+          });
+        }
+
+        if (draft.liveDemoUrl?.trim()) {
+          links.push({
+            label: "Live Demo",
+            url: draft.liveDemoUrl.trim(),
+          });
+        }
+
         itemToSave = {
           ...draft,
-          tags: Array.isArray(draft.tags) ? draft.tags : [],
+          tags,
           links,
         };
+
         delete itemToSave.githubUrl;
         delete itemToSave.liveDemoUrl;
       }
+
       if (active === "certificates") {
-        itemToSave = { ...draft, image: draft.image || "" };
+        itemToSave = {
+          ...draft,
+          image: draft.image || "",
+        };
       }
 
       const collectionRef = ref(database, `portfolio/${active}`);
+
       if (editingId === "new") {
         const newRef = push(collectionRef);
         await set(newRef, itemToSave);
       } else {
-        await set(ref(database, `portfolio/${active}/${editingId}`), itemToSave);
+        await set(
+          ref(database, `portfolio/${active}/${editingId}`),
+          itemToSave
+        );
       }
 
       setEditingId(null);
       setNotice("Changes saved successfully.");
     } catch (saveError) {
       console.error(saveError);
-      setError("Could not save. Confirm that your admin database rules are deployed.");
+      setError(
+        "Could not save. Confirm that your admin database rules are deployed."
+      );
     }
   }
 
@@ -398,7 +505,7 @@ function Admin() {
     }
   }
 
-  // WEBSITE CONTENT EDITING
+  // WEBSITE CONTENT
   function updateSiteContent(key, value) {
     setSiteContent((current) => ({
       ...current,
@@ -408,31 +515,23 @@ function Admin() {
 
   async function saveSiteContent(event) {
     event.preventDefault();
-
     setSavingProfile(true);
     setError("");
     setNotice("");
 
     try {
-      await set(
-        ref(database, "portfolio/siteContent"),
-        siteContent
-      );
-
+      await set(ref(database, "portfolio/siteContent"), siteContent);
       setNotice("Website settings saved successfully.");
     } catch {
-      setError(
-        "Could not save website settings. Check database permissions."
-      );
+      setError("Could not save website settings. Check database permissions.");
     } finally {
       setSavingProfile(false);
     }
   }
 
-  // HERO IMAGE UPLOAD (CLOUDINARY)
+  // HERO IMAGE UPLOAD
   async function uploadProfileImage(event) {
     const file = event.target.files?.[0];
-
     if (!file) return;
 
     setError("");
@@ -476,7 +575,6 @@ function Admin() {
       const result = await response.json();
 
       if (!response.ok || !result.secure_url) {
-        console.error("Cloudinary upload error:", result);
         throw new Error(
           result.error?.message || "Cloudinary could not upload this image."
         );
@@ -487,16 +585,12 @@ function Admin() {
         heroImage: result.secure_url,
       };
 
-      await set(
-        ref(database, "portfolio/siteContent"),
-        updatedContent
-      );
+      await set(ref(database, "portfolio/siteContent"), updatedContent);
 
       setSiteContent(updatedContent);
       setImagePreview(result.secure_url);
       setNotice("Profile picture uploaded successfully.");
     } catch (uploadError) {
-      console.error(uploadError);
       setError(
         uploadError.message ||
           "Image upload failed. Check your Cloudinary upload preset settings."
@@ -507,7 +601,6 @@ function Admin() {
     }
   }
 
-  // REMOVE HERO IMAGE
   async function removeProfileImage() {
     if (!window.confirm("Remove your profile picture?")) return;
 
@@ -517,10 +610,7 @@ function Admin() {
         heroImage: "",
       };
 
-      await set(
-        ref(database, "portfolio/siteContent"),
-        updatedContent
-      );
+      await set(ref(database, "portfolio/siteContent"), updatedContent);
 
       setSiteContent(updatedContent);
       setImagePreview("");
@@ -531,14 +621,9 @@ function Admin() {
     }
   }
 
-  // IMAGE POSITION
   async function saveImagePosition() {
     try {
-      await set(
-        ref(database, "portfolio/siteContent"),
-        siteContent
-      );
-
+      await set(ref(database, "portfolio/siteContent"), siteContent);
       setNotice("Image position saved successfully.");
       setError("");
     } catch {
@@ -546,7 +631,7 @@ function Admin() {
     }
   }
 
-  // NOT CONFIGURED
+  // FIREBASE NOT CONFIGURED
   if (!isFirebaseConfigured) {
     return (
       <div className="admin-shell">
@@ -554,37 +639,29 @@ function Admin() {
           <a className="admin-brand" href="/">
             hiba<span>.</span>
           </a>
-
           <p className="admin-kicker">ADMIN SETUP</p>
           <h1>Connect Firebase first</h1>
-
           <p className="admin-muted">
-            Add your Firebase environment variables, enable
-            Email/Password Authentication, and create your admin record.
+            Add your Firebase environment variables, enable Email/Password
+            Authentication, and create your admin record.
           </p>
-
-          <a className="admin-back" href="/">
-            ← Back to portfolio
-          </a>
+          <a className="admin-back" href="/">← Back to portfolio</a>
         </div>
       </div>
     );
   }
 
-  // CHECKING ACCESS
   if (checking) {
     return (
       <div className="admin-shell">
         <div className="admin-panel">
-          <p className="admin-muted">
-            Checking secure admin access…
-          </p>
+          <p className="admin-muted">Checking secure admin access…</p>
         </div>
       </div>
     );
   }
 
-  // LOGIN SCREEN
+  // LOGIN
   if (!user) {
     return (
       <div className="admin-shell">
@@ -592,10 +669,8 @@ function Admin() {
           <a className="admin-brand" href="/">
             hiba<span>.</span>
           </a>
-
           <p className="admin-kicker">PRIVATE WORKSPACE</p>
           <h1>Welcome back.</h1>
-
           <p className="admin-muted">
             Sign in to manage your portfolio content.
           </p>
@@ -622,40 +697,27 @@ function Admin() {
 
           {error && <p className="admin-error">{error}</p>}
 
-          <button className="admin-primary">
-            Sign in securely
-          </button>
-
-          <a className="admin-back" href="/">
-            ← View public portfolio
-          </a>
+          <button className="admin-primary">Sign in securely</button>
+          <a className="admin-back" href="/">← View public portfolio</a>
         </form>
       </div>
     );
   }
 
-  // UNAUTHORIZED ACCOUNT
+  // UNAUTHORIZED
   if (!authorized) {
     return (
       <div className="admin-shell">
         <div className="admin-panel">
           <p className="admin-kicker">ACCESS RESTRICTED</p>
           <h1>Admin approval required.</h1>
-
           <p className="admin-muted">
-            This account is signed in, but its UID is not marked
-            as an administrator in Realtime Database.
+            This account is signed in, but its UID is not marked as an
+            administrator in Realtime Database.
           </p>
-
           <code>{user.uid}</code>
-
-          <button className="admin-primary" onClick={logout}>
-            Sign out
-          </button>
-
-          <a className="admin-back" href="/">
-            ← Public portfolio
-          </a>
+          <button className="admin-primary" onClick={logout}>Sign out</button>
+          <a className="admin-back" href="/">← Public portfolio</a>
         </div>
       </div>
     );
@@ -748,11 +810,7 @@ function Admin() {
         {collections.map((item) => (
           <button
             key={item.key}
-            className={
-              active === item.key
-                ? "admin-nav active"
-                : "admin-nav"
-            }
+            className={active === item.key ? "admin-nav active" : "admin-nav"}
             onClick={() => {
               setActive(item.key);
               setEditingId(null);
@@ -768,20 +826,14 @@ function Admin() {
           <a href="/" target="_blank" rel="noreferrer">
             View live portfolio ↗
           </a>
-
-          <button onClick={logout}>
-            Sign out
-          </button>
+          <button onClick={logout}>Sign out</button>
         </div>
       </aside>
 
       <main className="admin-main">
         <header className="admin-topbar">
           <div>
-            <p className="admin-kicker">
-              YOUR PORTFOLIO / CONTENT
-            </p>
-
+            <p className="admin-kicker">YOUR PORTFOLIO / CONTENT</p>
             <h1>
               {active === "site"
                 ? "Website Settings"
@@ -790,23 +842,11 @@ function Admin() {
                   : collections.find((item) => item.key === active)?.label}
             </h1>
           </div>
-
-          <span className="admin-user">
-            {user.email}
-          </span>
+          <span className="admin-user">{user.email}</span>
         </header>
 
-        {error && (
-          <p className="admin-error admin-message">
-            {error}
-          </p>
-        )}
-
-        {notice && (
-          <p className="admin-success">
-            {notice}
-          </p>
-        )}
+        {error && <p className="admin-error admin-message">{error}</p>}
+        {notice && <p className="admin-success">{notice}</p>}
 
         {/* WEBSITE SETTINGS */}
         {active === "site" && (
@@ -820,10 +860,7 @@ function Admin() {
               </div>
             </div>
 
-            <form
-              className="editor-card"
-              onSubmit={saveSiteContent}
-            >
+            <form className="editor-card" onSubmit={saveSiteContent}>
               {siteFields.map((section) => (
                 <div key={section.heading}>
                   <div className="editor-heading">
@@ -833,7 +870,6 @@ function Admin() {
                   {section.fields.map(([key, label]) => (
                     <label key={key}>
                       {label}
-
                       {String(siteContent[key] || "").length > 90 ? (
                         <textarea
                           rows="4"
@@ -856,10 +892,7 @@ function Admin() {
               ))}
 
               <div className="editor-actions">
-                <button
-                  className="admin-primary"
-                  disabled={savingProfile}
-                >
+                <button className="admin-primary" disabled={savingProfile}>
                   {savingProfile ? "Saving..." : "Save Website Settings"}
                 </button>
               </div>
@@ -867,7 +900,7 @@ function Admin() {
           </div>
         )}
 
-        {/* HERO IMAGE SETTINGS */}
+        {/* HERO IMAGE */}
         {active === "hero" && (
           <div className="admin-settings">
             <div className="admin-content-head">
@@ -931,11 +964,7 @@ function Admin() {
                 />
               </label>
 
-              {uploadingImage && (
-                <p className="admin-muted">
-                  Uploading image...
-                </p>
-              )}
+              {uploadingImage && <p className="admin-muted">Uploading image...</p>}
 
               {imagePreview && (
                 <>
@@ -951,10 +980,7 @@ function Admin() {
                       max="100"
                       value={siteContent.heroImageX}
                       onChange={(event) =>
-                        updateSiteContent(
-                          "heroImageX",
-                          Number(event.target.value)
-                        )
+                        updateSiteContent("heroImageX", Number(event.target.value))
                       }
                     />
                   </label>
@@ -967,10 +993,7 @@ function Admin() {
                       max="100"
                       value={siteContent.heroImageY}
                       onChange={(event) =>
-                        updateSiteContent(
-                          "heroImageY",
-                          Number(event.target.value)
-                        )
+                        updateSiteContent("heroImageY", Number(event.target.value))
                       }
                     />
                   </label>
@@ -984,10 +1007,7 @@ function Admin() {
                       step="1"
                       value={siteContent.heroImageZoom ?? 100}
                       onChange={(event) =>
-                        updateSiteContent(
-                          "heroImageZoom",
-                          Number(event.target.value)
-                        )
+                        updateSiteContent("heroImageZoom", Number(event.target.value))
                       }
                     />
                   </label>
@@ -1000,7 +1020,6 @@ function Admin() {
                     >
                       Save Image Position
                     </button>
-
                     <button
                       type="button"
                       className="admin-quiet"
@@ -1015,7 +1034,6 @@ function Admin() {
                     >
                       Reset Position
                     </button>
-
                     <button
                       type="button"
                       className="admin-quiet"
@@ -1028,14 +1046,14 @@ function Admin() {
               )}
 
               <p className="admin-muted">
-                Supported image formats depend on your browser.
-                Maximum file size: 5 MB.
+                Supported image formats depend on your browser. Maximum file
+                size: 5 MB.
               </p>
             </div>
           </div>
         )}
 
-        {/* COLLECTION EDITORS */}
+        {/* COLLECTIONS */}
         {collections.some((item) => item.key === active) && (
           <>
             <div className="admin-content-head">
@@ -1043,10 +1061,7 @@ function Admin() {
                 Manage the content displayed on your public website.
               </p>
 
-              <button
-                className="admin-primary"
-                onClick={startNew}
-              >
+              <button className="admin-primary" onClick={startNew}>
                 + Add{" "}
                 {{
                   projects: "project",
@@ -1061,117 +1076,453 @@ function Admin() {
             {editingId && (
               <form className="editor-card" onSubmit={saveItem}>
                 <div className="editor-heading">
-                  <h2>{editingId === "new" ? "Add New Item" : "Edit Item"}</h2>
-                  <button type="button" className="admin-quiet" onClick={() => setEditingId(null)}>Close</button>
+                  <h2>
+                    {editingId === "new" ? "Add New Item" : "Edit Item"}
+                  </h2>
+                  <button
+                    type="button"
+                    className="admin-quiet"
+                    onClick={() => setEditingId(null)}
+                  >
+                    Close
+                  </button>
                 </div>
 
+                {/* PROJECT FORM */}
                 {active === "projects" && (
                   <div className="portfolio-item-form">
-                    <label>Project Title<input value={draft.title || ""} onChange={(e) => updateDraft("title", e.target.value)} required placeholder="e.g. SmartSkillPath 1.2" /></label>
-                    <label>Project Category
-                      <select value={draft.category || ""} onChange={(e) => updateDraft("category", e.target.value)} required>
-                        <option value="">Select a category</option>
-                        {[
-                          "AI & Machine Learning", "Web Development", "UI/UX Design", "Healthcare Technology",
-                          "Cybersecurity", "Business Intelligence", "Data Analytics", "Mobile App Development", "Other"
-                        ].map((v) => <option key={v} value={v}>{v}</option>)}
+                    <label>
+                      Project Title
+                      <input
+                        value={draft.title || ""}
+                        onChange={(e) => updateDraft("title", e.target.value)}
+                        required
+                        placeholder="e.g. SmartSkillPath 1.2"
+                      />
+                    </label>
+
+                    <label>
+                      Project Category
+                      <input
+                        list="project-category-options"
+                        value={draft.category || ""}
+                        onChange={(e) => updateDraft("category", e.target.value)}
+                        required
+                        placeholder="Type or select a category"
+                      />
+                      <datalist id="project-category-options">
+                        {projectCategories.map((value) => (
+                          <option key={value} value={value} />
+                        ))}
+                      </datalist>
+                    </label>
+
+                    <label>
+                      Project Type
+                      <input
+                        list="project-type-options"
+                        value={draft.projectType || ""}
+                        onChange={(e) =>
+                          updateDraft("projectType", e.target.value)
+                        }
+                        placeholder="Type or select project type"
+                      />
+                      <datalist id="project-type-options">
+                        {projectTypes.map((value) => (
+                          <option key={value} value={value} />
+                        ))}
+                      </datalist>
+                    </label>
+
+                    <label>
+                      Your Role
+                      <input
+                        value={draft.role || ""}
+                        onChange={(e) => updateDraft("role", e.target.value)}
+                        placeholder="e.g. Full-Stack Developer & UI/UX Designer"
+                      />
+                    </label>
+
+                    <label className="portfolio-form-wide">
+                      Project Description
+                      <textarea
+                        rows="4"
+                        value={draft.description || ""}
+                        onChange={(e) =>
+                          updateDraft("description", e.target.value)
+                        }
+                        required
+                        placeholder="Explain the problem, solution and key features..."
+                      />
+                    </label>
+
+                    <label className="portfolio-form-wide">
+                      Technologies / Skills
+                      <input
+                        value={
+                          Array.isArray(draft.tags)
+                            ? draft.tags.join(", ")
+                            : draft.tags || ""
+                        }
+                        onChange={(e) => updateDraft("tags", e.target.value)}
+                        placeholder="React, JavaScript, Python, Firebase..."
+                        list="technology-options"
+                      />
+                      <datalist id="technology-options">
+                        {technologies.map((value) => (
+                          <option key={value} value={value} />
+                        ))}
+                      </datalist>
+                      <small>
+                        Type any technologies you used. Separate multiple
+                        values with commas.
+                      </small>
+                    </label>
+
+                    <label>
+                      Card Accent
+                      <select
+                        value={draft.style || "purple"}
+                        onChange={(e) => updateDraft("style", e.target.value)}
+                      >
+                        <option value="purple">Purple</option>
+                        <option value="blue">Blue</option>
+                        <option value="orange">Orange</option>
+                        <option value="pink">Pink</option>
+                        <option value="green">Green</option>
                       </select>
                     </label>
-                    <label>Project Type
-                      <select value={draft.projectType || "Academic Project"} onChange={(e) => updateDraft("projectType", e.target.value)}>
-                        {["Academic Project", "Personal Project", "Team Project", "Hackathon Project", "Client Project", "Other"].map((v) => <option key={v}>{v}</option>)}
-                      </select>
+
+                    <label>
+                      GitHub Repository URL
+                      <input
+                        type="url"
+                        value={draft.githubUrl || ""}
+                        onChange={(e) =>
+                          updateDraft("githubUrl", e.target.value)
+                        }
+                        placeholder="https://github.com/..."
+                      />
                     </label>
-                    <label>Your Role<input value={draft.role || ""} onChange={(e) => updateDraft("role", e.target.value)} placeholder="e.g. Full-Stack Developer & UI/UX Designer" /></label>
-                    <label className="portfolio-form-wide">Project Description<textarea rows="4" value={draft.description || ""} onChange={(e) => updateDraft("description", e.target.value)} required placeholder="Explain the problem, solution and key features..." /></label>
-                    <label>Technologies / Skills
-                      <select multiple value={Array.isArray(draft.tags) ? draft.tags : []} onChange={(e) => updateDraft("tags", Array.from(e.target.selectedOptions, (o) => o.value))} className="portfolio-multi-select">
-                        {["React", "JavaScript", "Python", "Machine Learning", "HTML", "CSS", "Firebase", "Node.js", "Express.js", "MongoDB", "SQL", "Java", "PHP", "Tableau", "Power BI", "Figma", "UI/UX", "GitHub", "Flask", "Dask", "HCI"].map((v) => <option key={v} value={v}>{v}</option>)}
-                      </select>
-                      <small>Hold Ctrl (Windows) to select more than one.</small>
+
+                    <label>
+                      Live Demo URL
+                      <input
+                        type="url"
+                        value={draft.liveDemoUrl || ""}
+                        onChange={(e) =>
+                          updateDraft("liveDemoUrl", e.target.value)
+                        }
+                        placeholder="https://... (optional)"
+                      />
                     </label>
-                    <label>Card Accent
-                      <select value={draft.style || "purple"} onChange={(e) => updateDraft("style", e.target.value)}>
-                        <option value="purple">Purple</option><option value="blue">Blue</option><option value="orange">Orange</option><option value="pink">Pink</option><option value="green">Green</option>
-                      </select>
-                    </label>
-                    <label>GitHub Repository URL<input type="url" value={draft.githubUrl || ""} onChange={(e) => updateDraft("githubUrl", e.target.value)} placeholder="https://github.com/..." /></label>
-                    <label>Live Demo URL<input type="url" value={draft.liveDemoUrl || ""} onChange={(e) => updateDraft("liveDemoUrl", e.target.value)} placeholder="https://... (optional)" /></label>
+
                     <div className="portfolio-form-wide">
-                      <label>Project Cover Image <span className="portfolio-optional">Optional</span>
-                        <input type="file" accept="image/png,image/jpeg,image/webp" onChange={uploadRecordImage} disabled={uploadingRecordImage} />
+                      <label>
+                        Project Cover Image{" "}
+                        <span className="portfolio-optional">Optional</span>
+                        <input
+                          type="file"
+                          accept="image/png,image/jpeg,image/webp"
+                          onChange={uploadRecordImage}
+                          disabled={uploadingRecordImage}
+                        />
                       </label>
-                      {uploadingRecordImage && <p className="admin-muted">Uploading image...</p>}
-                      {draft.image && <div className="portfolio-upload-preview"><img src={draft.image} alt="Project cover preview" /><button type="button" className="admin-quiet" onClick={removeDraftImage}>Remove image</button></div>}
+
+                      {uploadingRecordImage && (
+                        <p className="admin-muted">Uploading image...</p>
+                      )}
+
+                      {draft.image && (
+                        <div className="portfolio-upload-preview">
+                          <img src={draft.image} alt="Project cover preview" />
+                          <button
+                            type="button"
+                            className="admin-quiet"
+                            onClick={removeDraftImage}
+                          >
+                            Remove image
+                          </button>
+                        </div>
+                      )}
                     </div>
                   </div>
                 )}
 
+                {/* CERTIFICATE FORM */}
                 {active === "certificates" && (
                   <div className="portfolio-item-form">
-                    <label>Certificate Title<input value={draft.title || ""} onChange={(e) => updateDraft("title", e.target.value)} required placeholder="e.g. Foundations of Cybersecurity" /></label>
-                    <label>Issuing Organization
-                      <select value={draft.organization || ""} onChange={(e) => updateDraft("organization", e.target.value)} required>
-                        <option value="">Select organization</option>
-                        {["Google", "Microsoft", "IBM", "Coursera", "UNESCO", "freeCodeCamp", "Meta", "AWS", "Harvard University", "Cisco", "Canva", "Figma", "Other"].map((v) => <option key={v}>{v}</option>)}
+                    <label>
+                      Certificate Title
+                      <input
+                        value={draft.title || ""}
+                        onChange={(e) => updateDraft("title", e.target.value)}
+                        required
+                        placeholder="e.g. Foundations of Cybersecurity"
+                      />
+                    </label>
+
+                    <label>
+                      Issuing Organization
+                      <input
+                        list="organization-options"
+                        value={draft.organization || ""}
+                        onChange={(e) =>
+                          updateDraft("organization", e.target.value)
+                        }
+                        required
+                        placeholder="Type or select organization"
+                      />
+                      <datalist id="organization-options">
+                        {organizations.map((value) => (
+                          <option key={value} value={value} />
+                        ))}
+                      </datalist>
+                    </label>
+
+                    <label>
+                      Skill / Category
+                      <input
+                        list="certificate-skill-options"
+                        value={draft.skill || ""}
+                        onChange={(e) => updateDraft("skill", e.target.value)}
+                        required
+                        placeholder="Type or select a skill"
+                      />
+                      <datalist id="certificate-skill-options">
+                        {certificateSkills.map((value) => (
+                          <option key={value} value={value} />
+                        ))}
+                      </datalist>
+                    </label>
+
+                    <label>
+                      Issue Date
+                      <input
+                        type="month"
+                        value={draft.issueDate || ""}
+                        onChange={(e) =>
+                          updateDraft("issueDate", e.target.value)
+                        }
+                      />
+                    </label>
+
+                    <label>
+                      Credential / Verification URL
+                      <input
+                        type="url"
+                        value={draft.credentialUrl || ""}
+                        onChange={(e) =>
+                          updateDraft("credentialUrl", e.target.value)
+                        }
+                        placeholder="https://... (optional)"
+                      />
+                    </label>
+
+                    <label>
+                      Card Accent
+                      <select
+                        value={draft.color || "certificate-purple"}
+                        onChange={(e) => updateDraft("color", e.target.value)}
+                      >
+                        <option value="certificate-purple">Purple</option>
+                        <option value="certificate-blue">Blue</option>
+                        <option value="certificate-orange">Orange</option>
+                        <option value="certificate-pink">Pink</option>
+                        <option value="certificate-cyan">Cyan</option>
+                        <option value="certificate-green">Green</option>
                       </select>
                     </label>
-                    <label>Skill / Category
-                      <select value={draft.skill || ""} onChange={(e) => updateDraft("skill", e.target.value)} required>
-                        <option value="">Select skill or category</option>
-                        {["Artificial Intelligence", "AI Ethics", "Cybersecurity", "Web Development", "UI/UX Design", "Graphic Design", "Data Analytics", "Cloud Computing", "Digital Marketing", "Prompt Engineering", "Programming", "Other"].map((v) => <option key={v}>{v}</option>)}
-                      </select>
-                    </label>
-                    <label>Issue Date<input type="month" value={draft.issueDate || ""} onChange={(e) => updateDraft("issueDate", e.target.value)} /></label>
-                    <label>Credential / Verification URL<input type="url" value={draft.credentialUrl || ""} onChange={(e) => updateDraft("credentialUrl", e.target.value)} placeholder="https://... (optional)" /></label>
-                    <label>Card Accent
-                      <select value={draft.color || "certificate-purple"} onChange={(e) => updateDraft("color", e.target.value)}>
-                        <option value="certificate-purple">Purple</option><option value="certificate-blue">Blue</option><option value="certificate-orange">Orange</option><option value="certificate-pink">Pink</option><option value="certificate-cyan">Cyan</option><option value="certificate-green">Green</option>
-                      </select>
-                    </label>
+
                     <div className="portfolio-form-wide">
-                      <label>Certificate Image <span className="portfolio-optional">Optional</span>
-                        <input type="file" accept="image/png,image/jpeg,image/webp" onChange={uploadRecordImage} disabled={uploadingRecordImage} />
+                      <label>
+                        Certificate Image{" "}
+                        <span className="portfolio-optional">Optional</span>
+                        <input
+                          type="file"
+                          accept="image/png,image/jpeg,image/webp"
+                          onChange={uploadRecordImage}
+                          disabled={uploadingRecordImage}
+                        />
                       </label>
-                      {uploadingRecordImage && <p className="admin-muted">Uploading image...</p>}
-                      {draft.image ? <div className="portfolio-upload-preview certificate-upload-preview"><img src={draft.image} alt="Certificate preview" /><button type="button" className="admin-quiet" onClick={removeDraftImage}>Remove image</button></div> : <p className="admin-muted">You can save the certificate without an image and upload it later.</p>}
+
+                      {uploadingRecordImage && (
+                        <p className="admin-muted">Uploading image...</p>
+                      )}
+
+                      {draft.image ? (
+                        <div className="portfolio-upload-preview certificate-upload-preview">
+                          <img
+                            src={draft.image}
+                            alt="Certificate preview"
+                          />
+                          <button
+                            type="button"
+                            className="admin-quiet"
+                            onClick={removeDraftImage}
+                          >
+                            Remove image
+                          </button>
+                        </div>
+                      ) : (
+                        <p className="admin-muted">
+                          You can save the certificate without an image and
+                          upload it later.
+                        </p>
+                      )}
                     </div>
                   </div>
                 )}
 
+                {/* SKILLS FORM */}
                 {active === "skills" && (
-                  <label>Skill Name<input value={draft.name || ""} onChange={(e) => updateDraft("name", e.target.value)} required /></label>
+                  <label>
+                    Skill Name
+                    <input
+                      value={draft.name || ""}
+                      onChange={(e) => updateDraft("name", e.target.value)}
+                      required
+                      placeholder="Enter skill name"
+                    />
+                  </label>
                 )}
-                {active === "experiences" && Object.entries(draft).filter(([key]) => key !== "style" && key !== "symbol").map(([key, value]) => (
-                  <label key={key}>{key.replace(/([A-Z])/g, " $1").replace(/^./, (c) => c.toUpperCase())}<input value={value ?? ""} onChange={(e) => updateDraft(key, e.target.value)} /></label>
-                ))}
-                {active === "leadership" && Object.entries(draft).filter(([key]) => key !== "style" && key !== "symbol").map(([key, value]) => (
-                  <label key={key}>{key.replace(/([A-Z])/g, " $1").replace(/^./, (c) => c.toUpperCase())}<input value={value ?? ""} onChange={(e) => updateDraft(key, e.target.value)} /></label>
-                ))}
+
+                {/* EXPERIENCE FORM */}
+                {active === "experiences" && (
+                  <div className="portfolio-item-form">
+                    <label>
+                      Organization
+                      <input
+                        value={draft.organization || ""}
+                        onChange={(e) =>
+                          updateDraft("organization", e.target.value)
+                        }
+                        placeholder="Company or organization name"
+                      />
+                    </label>
+
+                    <label>
+                      Role
+                      <input
+                        value={draft.role || ""}
+                        onChange={(e) => updateDraft("role", e.target.value)}
+                        placeholder="Your designation"
+                      />
+                    </label>
+
+                    <label>
+                      Duration
+                      <input
+                        value={draft.duration || ""}
+                        onChange={(e) =>
+                          updateDraft("duration", e.target.value)
+                        }
+                        placeholder="e.g. April 2026 – September 2026"
+                      />
+                    </label>
+
+                    <label>
+                      Status
+                      <input
+                        value={draft.status || ""}
+                        onChange={(e) => updateDraft("status", e.target.value)}
+                        placeholder="e.g. Completed / Current"
+                      />
+                    </label>
+
+                    <label className="portfolio-form-wide">
+                      Description
+                      <textarea
+                        rows="4"
+                        value={draft.description || ""}
+                        onChange={(e) =>
+                          updateDraft("description", e.target.value)
+                        }
+                        placeholder="Describe your responsibilities and work..."
+                      />
+                    </label>
+                  </div>
+                )}
+
+                {/* LEADERSHIP FORM */}
+                {active === "leadership" && (
+                  <div className="portfolio-item-form">
+                    <label>
+                      Organization
+                      <input
+                        value={draft.organization || ""}
+                        onChange={(e) =>
+                          updateDraft("organization", e.target.value)
+                        }
+                        placeholder="Organization name"
+                      />
+                    </label>
+
+                    <label>
+                      Role
+                      <input
+                        value={draft.role || ""}
+                        onChange={(e) => updateDraft("role", e.target.value)}
+                        placeholder="Your position"
+                      />
+                    </label>
+
+                    <label>
+                      Duration
+                      <input
+                        value={draft.duration || ""}
+                        onChange={(e) =>
+                          updateDraft("duration", e.target.value)
+                        }
+                        placeholder="e.g. 2025 – 2026"
+                      />
+                    </label>
+
+                    <label className="portfolio-form-wide">
+                      Description
+                      <textarea
+                        rows="4"
+                        value={draft.description || ""}
+                        onChange={(e) =>
+                          updateDraft("description", e.target.value)
+                        }
+                        placeholder="Describe your contribution..."
+                      />
+                    </label>
+                  </div>
+                )}
 
                 <div className="editor-actions">
-                  <button className="admin-primary" disabled={uploadingRecordImage}>Save Changes</button>
-                  <button type="button" className="admin-quiet" onClick={() => setEditingId(null)}>Cancel</button>
+                  <button
+                    className="admin-primary"
+                    disabled={uploadingRecordImage}
+                  >
+                    Save Changes
+                  </button>
+                  <button
+                    type="button"
+                    className="admin-quiet"
+                    onClick={() => setEditingId(null)}
+                  >
+                    Cancel
+                  </button>
                 </div>
               </form>
             )}
 
+            {/* RECORD LIST */}
             <div className="admin-record-list">
               {currentRecords.length === 0 ? (
                 <div className="admin-empty">
                   <span>✦</span>
                   <h2>No content yet</h2>
                   <p>
-                    Add your first item to this section.
-                    It will appear on the public portfolio.
+                    Add your first item. It will appear on the public portfolio.
                   </p>
                 </div>
               ) : (
                 currentRecords.map((item) => (
-                  <article
-                    className="admin-record"
-                    key={item.id}
-                  >
+                  <article className="admin-record" key={item.id}>
                     <div>
                       <strong>
                         {item.title ||
@@ -1180,7 +1531,6 @@ function Admin() {
                           item.organization ||
                           "Untitled Item"}
                       </strong>
-
                       <p>
                         {item.category ||
                           item.organization ||
@@ -1191,10 +1541,7 @@ function Admin() {
                     </div>
 
                     <div className="record-actions">
-                      <button onClick={() => startEdit(item)}>
-                        Edit
-                      </button>
-
+                      <button onClick={() => startEdit(item)}>Edit</button>
                       <button
                         className="delete-action"
                         onClick={() => deleteItem(item.id)}
