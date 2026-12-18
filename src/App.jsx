@@ -179,7 +179,7 @@ const experiences = [
     role: "Graphic Design Intern",
     duration: "January 2026",
     status: "Internship",
-    description: "Graphic design internship experience.",
+    description: "Graphic design internship experience",
     style: "experience-orange",
     symbol: "✳",
   },
@@ -227,13 +227,13 @@ const leadership = [
 
 const defaultSiteContent = {
   availability: "SOFTWARE ENGINEERING STUDENT",
-  heroIntro: "Hello, I'm Hiba Shakeel",
-  heroTitle: "Building digital experiences with purpose & creativity.",
+  heroIntro: "Hiba Shakeel",
+  heroTitle: "Building digital experiences with purpose & creativity",
   heroDescription:
     "Software Engineer and UI/UX Designer passionate about creating meaningful digital products through thoughtful design and technology.",
   heroCardTitle: "Design. Develop. Create.",
   heroCardDescription: "Turning ideas into digital experiences.",
-  aboutTitle: "A little about my journey.",
+  aboutTitle: "A little about my journey",
   aboutLead:
     "I enjoy bringing ideas to life through a combination of technology, creativity, and user-focused thinking.",
   aboutDescription:
@@ -426,22 +426,26 @@ function App() {
     <div className="portfolio">
       <header className="navbar">
         <a href="#home" className="logo">
-          hiba<span>.</span>
+          Hiba<span></span>
         </a>
 
         <button
           className="menu-toggle"
           onClick={() => setMenuOpen(!menuOpen)}
-          aria-label="Toggle menu"
+          aria-label={menuOpen ? "Collapse navigation" : "Expand navigation"}
+          aria-expanded={menuOpen}
+          title={menuOpen ? "Hide navigation" : "Show navigation"}
         >
-          {menuOpen ? "×" : "☰"}
+          {menuOpen ? "−" : "+"}
         </button>
 
         <nav className={menuOpen ? "nav-links open" : "nav-links"}>
           {navigation.map((item) => (
             <a
               key={item}
-              href={`#${item.toLowerCase()}`}
+              href={item === "Contact"
+                ? `mailto:${siteContent.contactEmail || siteContent.email}`
+                : `#${item.toLowerCase()}`}
               onClick={() => setMenuOpen(false)}
             >
               {item}
@@ -449,7 +453,7 @@ function App() {
           ))}
 
           <a
-            href="#contact"
+            href={`mailto:${siteContent.contactEmail || siteContent.email}`}
             className="nav-contact"
             onClick={() => setMenuOpen(false)}
           >
@@ -480,7 +484,7 @@ function App() {
                   <br />
                   experiences with
                   <br />
-                  <span className="gradient-text">purpose & creativity.</span>
+                  <span className="gradient-text">purpose & creativity</span>
                 </>
               ) : (
                 <span className="gradient-text">{siteContent.heroTitle}</span>
@@ -522,7 +526,7 @@ function App() {
                 rel="noreferrer"
                 aria-label="GitHub"
               >
-                GH
+                GitHub
               </a>
 
               <a
@@ -531,10 +535,10 @@ function App() {
                 rel="noreferrer"
                 aria-label="LinkedIn"
               >
-                in
+                LinkedIn
               </a>
 
-              <a href={`mailto:${siteContent.email}`}>✉</a>
+              <a href={`mailto:${siteContent.contactEmail || siteContent.email}`} aria-label="Email">Email</a>
             </div>
           </motion.div>
 
@@ -609,13 +613,13 @@ function App() {
 
         <section className="about section" id="about">
           <div className="section-heading">
-            <span className="eyebrow">01 — ABOUT ME</span>
+            <span className="eyebrow">ABOUT ME</span>
 
             <h2>
               {siteContent.aboutTitle === defaultSiteContent.aboutTitle ? (
                 <>
                   A little about{" "}
-                  <span className="gradient-text">my journey.</span>
+                  <span className="gradient-text">my journey</span>
                 </>
               ) : (
                 <span className="gradient-text">{siteContent.aboutTitle}</span>
@@ -676,10 +680,10 @@ function App() {
         <section className="projects section" id="projects">
           <div className="section-heading heading-row">
             <div>
-              <span className="eyebrow">02 — SELECTED WORK</span>
+              <span className="eyebrow">SELECTED WORK</span>
               <h2>
                 Projects that bring{" "}
-                <span className="gradient-text">ideas to life.</span>
+                <span className="gradient-text">ideas to life</span>
               </h2>
             </div>
 
@@ -789,11 +793,11 @@ function App() {
         <section className="certificates section" id="certificates">
           <div className="section-heading heading-row">
             <div>
-              <span className="eyebrow">03 — LEARNING & ACHIEVEMENTS</span>
+              <span className="eyebrow">LEARNING & ACHIEVEMENTS</span>
 
               <h2>
                 Certifications &{" "}
-                <span className="gradient-text">learning journey.</span>
+                <span className="gradient-text">learning journey</span>
               </h2>
 
               <p className="section-description">
@@ -822,10 +826,10 @@ function App() {
         <section className="experience section" id="experience">
           <div className="section-heading heading-row">
             <div>
-              <span className="eyebrow">04 — PROFESSIONAL JOURNEY</span>
+              <span className="eyebrow">PROFESSIONAL JOURNEY</span>
 
               <h2>
-                My work <span className="gradient-text">experience.</span>
+                My work <span className="gradient-text">experience</span>
               </h2>
 
               <p className="section-description">
@@ -857,9 +861,7 @@ function App() {
                     {item.symbol || "✦"}
                   </span>
 
-                  <span className="experience-number">
-                    {item.number || String(index + 1).padStart(2, "0")}
-                  </span>
+
                 </div>
 
                 <div className="experience-info">
@@ -883,10 +885,10 @@ function App() {
         <section className="leadership section" id="leadership">
           <div className="section-heading heading-row">
             <div>
-              <span className="eyebrow">05 — LEADERSHIP & ACTIVITIES</span>
+              <span className="eyebrow">LEADERSHIP & ACTIVITIES</span>
 
               <h2>
-                Beyond the <span className="gradient-text">work.</span>
+                Beyond the <span className="gradient-text">work</span>
               </h2>
 
               <p className="section-description">
@@ -917,9 +919,7 @@ function App() {
                   {item.symbol || "✦"}
                 </div>
 
-                <span className="leadership-number">
-                  ROLE {item.number || String(index + 1).padStart(2, "0")}
-                </span>
+
 
                 <h3>{item.role}</h3>
                 <h4>{item.organization}</h4>
@@ -932,10 +932,10 @@ function App() {
 
         <section className="skills section" id="skills">
           <div className="section-heading">
-            <span className="eyebrow">06 — MY TOOLKIT</span>
+            <span className="eyebrow">MY TOOLKIT</span>
 
             <h2>
-              Tools I use to <span className="gradient-text">create.</span>
+              Tools I use to <span className="gradient-text">create</span>
             </h2>
 
             <p className="section-description">
@@ -985,7 +985,7 @@ function App() {
 
         <section className="contact section" id="contact">
           <div className="contact-card">
-            <span className="eyebrow">07 — GET IN TOUCH</span>
+            <span className="eyebrow">GET IN TOUCH</span>
 
             <h2>
               {siteContent.contactTitle === defaultSiteContent.contactTitle ? (
@@ -1108,7 +1108,7 @@ function App() {
 
       <footer className="footer">
         <a href="#home" className="logo">
-          hiba<span>.</span>
+          Hiba<span></span>
         </a>
 
         <p>Designed & developed with creativity by Hiba Shakeel.</p>
